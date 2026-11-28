@@ -236,7 +236,7 @@ async def deduct_tokens_api(
 
     current_bal = float(credit_account.balance or 0)
     new_bal = current_bal - credits_cost
-    credit_account.balance = new_bal
+    setattr(credit_account, "balance", float(new_bal))
 
     ledger = CreditLedgerEntry(
         id=str(uuid.uuid4()),

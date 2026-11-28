@@ -124,7 +124,7 @@ async def deduct_workflow_credits_api(
         }
 
     new_bal = round(current_bal - amount, 4)
-    credit_account.balance = new_bal
+    setattr(credit_account, "balance", float(new_bal))
 
     ledger = CreditLedgerEntry(
         id=str(uuid.uuid4()),
@@ -209,7 +209,7 @@ async def run_langflow_workflow(
     # Deduct credits upon successful execution
     if user and credit_account:
         new_bal = round(float(credit_account.balance or 0) - credits_to_deduct, 4)
-        credit_account.balance = new_bal
+        setattr(credit_account, "balance", float(new_bal))
         ledger = CreditLedgerEntry(
             id=str(uuid.uuid4()),
             user_id=str(user.id),
