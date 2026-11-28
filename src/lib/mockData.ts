@@ -131,7 +131,7 @@ export const INITIAL_MODELS: AIModel[] = [
     badge: 'Live Cloud API'
   },
   {
-    id: 'qwen-2-5-coder-32b',
+    id: 'qwen2.5-coder:3b',
     name: 'Qwen 2.5 Coder',
     provider: 'ollama',
     providerName: 'Local Ollama Cluster',

@@ -1,5 +1,9 @@
+import os
+import pathlib
 from pydantic_settings import BaseSettings
 from typing import Optional
+
+BASE_DIR = pathlib.Path(__file__).resolve().parent.parent.parent
 
 class Settings(BaseSettings):
     PROJECT_NAME: str = "AuraAI — Multi-Model AI Chat Platform"
@@ -11,9 +15,11 @@ class Settings(BaseSettings):
     ENCRYPTION_MASTER_KEY: str = "super_secure_master_aes256_key!"
     OLLAMA_BASE_URL: str = "http://localhost:11434"
     GEMINI_API_KEY: Optional[str] = None
+    OPENAI_API_KEY: Optional[str] = None
 
     class Config:
         case_sensitive = True
-        env_file = ".env"
+        env_file = str(BASE_DIR / ".env")
+        extra = "allow"
 
 settings = Settings()

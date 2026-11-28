@@ -59,13 +59,13 @@ async def sync_app_state(
             "badge": "Recommended"
         },
         {
-            "id": "qwen2.5-coder:32b",
-            "name": "Qwen 2.5 Coder 32B",
+            "id": "qwen2.5-coder:3b",
+            "name": "Qwen 2.5 Coder",
             "provider": "ollama",
-            "providerName": "Local NVLink Cluster",
-            "description": "State-of-the-art open-source coding model running locally.",
+            "providerName": "Local Ollama Cluster",
+            "description": "State-of-the-art open-source coding model running locally on Ollama.",
             "contextWindow": "32k tokens",
-            "creditsPerRequest": 250,
+            "creditsPerRequest": 0,
             "estimatedCostUsd": 0.00,
             "isLocal": True,
             "isOnline": True,
@@ -73,7 +73,7 @@ async def sync_app_state(
             "capabilities": {"code": True, "vision": False, "reasoning": True, "webSearch": False, "functionCalling": True},
             "allowedPlans": ["free", "plus", "pro", "enterprise"],
             "latencyMs": 90,
-            "badge": "Fastest"
+            "badge": "Live Local Ollama"
         }
     ]
 

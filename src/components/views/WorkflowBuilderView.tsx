@@ -1,10 +1,10 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { 
   GitFork, Play, Plus, Trash2, Cpu, Globe, Code2, Database, FileText, 
   Settings, CheckCircle2, RefreshCw, ArrowRight, Zap, Layers, Sparkles,
   Bot, Server, Terminal, Shield, Check, Copy, ChevronRight, ChevronLeft, CornerDownRight,
   X, MessageSquare, Mail, Sliders, Key, KeyRound, Wrench, ArrowLeft, GripVertical, MoveLeft, MoveRight,
-  Wand2, Lightbulb, Compass, Loader2
+  Wand2, Lightbulb, Compass, Loader2, Maximize2, Minimize2
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { useApp } from '../../context/AppContext';
@@ -91,14 +91,106 @@ const PALETTE_NODES = [
 ];
 
 export const WorkflowBuilderView: React.FC = () => {
-  const { addToast } = useApp();
+  const { user, addToast, deductCredits } = useApp();
   const [isExecuting, setIsExecuting] = useState(false);
   const [activeTemplate, setActiveTemplate] = useState<string>('whatsapp_bot');
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>('node-2');
   const [executionLogs, setExecutionLogs] = useState<string[]>([]);
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
 
-  const [viewMode, setViewMode] = useState<'builder' | 'embedded_langflow'>('builder');
+  const [viewMode, setViewMode] = useState<'builder' | 'embedded_langflow'>('embedded_langflow');
+  const [langflowOnline, setLangflowOnline] = useState<boolean | null>(null);
+  const [isCheckingLangflow, setIsCheckingLangflow] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  // Track billed executions from embedded microservice to avoid duplicate deductions
+  const billedWorkflowsRef = useRef<Set<string>>(new Set());
+
+  // Listen for real-time build and execution events broadcast from LangFlow microservice iframe
+  useEffect(() => {
+    const handleMessage = async (event: MessageEvent) => {
+      if (!event.data || event.data.type !== 'AURA_WORKFLOW_EXECUTION') return;
+
+      const {
+        action = 'workflow_execution',
+        flowId = 'custom_flow',
+        vertexId,
+        nodeName,
+        flowName,
+        credits = 0.25,
+        description,
+        timestamp = Date.now(),
+        eventId
+      } = event.data;
+
+      const dedupeKey = eventId || `${action}_${flowId}_${vertexId || ''}_${Math.floor(timestamp / 3000)}`;
+      if (billedWorkflowsRef.current.has(dedupeKey)) return;
+      billedWorkflowsRef.current.add(dedupeKey);
+
+      const amountToDeduct = typeof credits === 'number' && credits > 0 ? credits : 0.25;
+      const desc = description || `workflowsAURA • ${action === 'build_vertex' ? `Build Component (${nodeName || vertexId})` : action === 'run_flow' ? `Run Flow (${flowName || flowId})` : 'Workflow Execution'}`;
+
+      const success = deductCredits(
+        amountToDeduct,
+        desc,
+        'workflowsAURA',
+        true
+      );
+
+      if (success) {
+        addToast(
+          `💳 Deducted ${amountToDeduct} credits • ${desc}`,
+          'success'
+        );
+
+        // Synchronize deduction to backend SQLite / CreditLedgerEntry
+        try {
+          await fetch(`${getApiBase()}/api/v1/langflow/deduct-credits`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              user_email: user?.email || 'Venkatesh',
+              amount: amountToDeduct,
+              flow_id: flowId,
+              node_name: nodeName || vertexId,
+              action: action,
+              description: desc,
+              model_id: 'workflowsAURA'
+            })
+          });
+        } catch (e) {
+          console.warn('Backend workflow credit sync notice:', e);
+        }
+      }
+    };
+
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, [user, deductCredits, addToast]);
+
+  const checkLangflowStatus = useCallback(async () => {
+    setIsCheckingLangflow(true);
+    try {
+      const res = await fetch(`${getApiBase()}/api/v1/langflow/health`);
+      if (res.ok) {
+        const data = await res.json();
+        setLangflowOnline(data.status === 'online');
+      } else {
+        setLangflowOnline(false);
+      }
+    } catch {
+      setLangflowOnline(false);
+    } finally {
+      setIsCheckingLangflow(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (viewMode === 'embedded_langflow') {
+      checkLangflowStatus();
+    }
+  }, [viewMode, checkLangflowStatus]);
+
   const [draggedNodeIndex, setDraggedNodeIndex] = useState<number | null>(null);
   const canvasScrollRef = useRef<HTMLDivElement>(null);
 
@@ -120,6 +212,11 @@ export const WorkflowBuilderView: React.FC = () => {
     const promptToUse = (promptOverride || textToWorkflowPrompt).trim();
     if (!promptToUse) {
       addToast('Please enter an automation idea to generate a workflow!', 'warning');
+      return;
+    }
+
+    if (user && user.totalCredits <= 0) {
+      addToast('Insufficient credits! You need a positive credit balance to generate workflows with AI.', 'warning');
       return;
     }
 
@@ -159,7 +256,23 @@ export const WorkflowBuilderView: React.FC = () => {
           // ignore if canvas not ready
         }
 
-        addToast(`✨ AI Flow Architect built ${data.nodes.length} nodes!`, 'success');
+        // Deduct 0.25 credits for AI Architect flow generation
+        deductCredits(0.25, `workflowsAURA AI Flow Architect: ${promptToUse.slice(0, 35)}...`, 'workflowsAURA', true);
+        addToast(`✨ AI Flow Architect built ${data.nodes.length} nodes! (0.25 credits)`, 'success');
+
+        try {
+          await fetch(`${getApiBase()}/api/v1/langflow/deduct-credits`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              user_email: user?.email || 'Venkatesh',
+              amount: 0.25,
+              action: 'ai_architect',
+              description: `workflowsAURA AI Flow Architect: ${promptToUse.slice(0, 40)}`,
+              model_id: 'workflowsAURA'
+            })
+          });
+        } catch (e) {}
       }
     } catch (err: any) {
       console.error('Text-to-workflow error:', err);
@@ -483,6 +596,11 @@ export const WorkflowBuilderView: React.FC = () => {
 
   // Run Workflow Execution Pipeline (supporting parallel multi-agent execution)
   const handleRunWorkflow = async () => {
+    if (user && user.totalCredits <= 0) {
+      addToast('Insufficient credits! You need a positive credit balance to execute workflows.', 'warning');
+      return;
+    }
+
     setIsExecuting(true);
     setExecutionLogs(['🚀 Initializing workflowsAURA Multi-Agent Execution Engine...']);
 
@@ -535,26 +653,211 @@ export const WorkflowBuilderView: React.FC = () => {
 
     setExecutionLogs(logs => [...logs, '🎉 workflowsAURA Execution Finished Successfully! Multi-Agent Parallel Pipeline Verified.']);
     setIsExecuting(false);
-    addToast('workflowsAURA execution finished!', 'success');
+
+    // Deduct credits for workflow execution
+    const executionCredits = activeTemplate === 'multi_agent_parallel' ? 1.0 : parseFloat(Math.min(1.0, Math.max(0.2, nodes.length * 0.1)).toFixed(2));
+    const desc = `workflowsAURA Multi-Agent Execution (${activeTemplate === 'multi_agent_parallel' ? 'Parallel Consensus' : `${nodes.length} Nodes`})`;
+    const success = deductCredits(
+      executionCredits,
+      desc,
+      'workflowsAURA',
+      true
+    );
+    if (success) {
+      addToast(`💳 Deducted ${executionCredits} credits for workflow execution!`, 'success');
+      try {
+        await fetch(`${getApiBase()}/api/v1/langflow/deduct-credits`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            user_email: user?.email || 'Venkatesh',
+            amount: executionCredits,
+            action: 'native_run',
+            description: desc,
+            model_id: 'workflowsAURA'
+          })
+        });
+      } catch (e) {}
+    } else {
+      addToast('workflowsAURA execution finished!', 'success');
+    }
   };
 
   const selectedNode = nodes.find(n => n.id === selectedNodeId);
 
+  if (viewMode === 'embedded_langflow') {
+    const isLocalhost = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+    const rawLangflowUrl = import.meta.env.VITE_LANGFLOW_URL;
+    const isValidRemoteLangflow = rawLangflowUrl && !rawLangflowUrl.includes('workflowsaura-langflow-ui.vercel.app');
+    const targetUrl = isLocalhost ? (rawLangflowUrl || "http://localhost:3000") : (isValidRemoteLangflow ? rawLangflowUrl : "https://workflows-aura-lang-flow.vercel.app");
+
+    return (
+      <div
+        className={`flex flex-col bg-slate-50 transition-all ${
+          isFullscreen
+            ? 'fixed inset-0 z-50 p-2 bg-slate-900'
+            : 'flex-1 h-full min-h-0 w-full p-2.5 sm:p-3 overflow-hidden flex flex-col gap-2.5'
+        }`}
+      >
+        {/* Compact Header Bar */}
+        <div className="bg-white border border-slate-200 rounded-xl px-4 py-2 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-2.5 shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-sm shrink-0">
+              <Server className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-lg font-bold text-slate-900 tracking-tight">workflowsAURA</h1>
+                <span className="px-2.5 py-0.5 text-[10px] font-extrabold rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 uppercase tracking-wider">
+                  AuraAI Workflows Studio
+                </span>
+                <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                  <span>AuraAI Engine Online (UI: 3000 | API: 7860)</span>
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Official AuraAI visual multi-agent graph builder • Connected to workflowsAURA microservice proxy
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap">
+            {/* View Switcher: Canvas vs Studio */}
+            <div className="flex items-center p-1 bg-slate-100 rounded-xl border border-slate-200">
+              <button
+                type="button"
+                onClick={() => setViewMode('builder')}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all cursor-pointer"
+              >
+                <GitFork className="w-3.5 h-3.5 text-indigo-600" />
+                <span>workflowsAURA Canvas</span>
+              </button>
+              <button
+                type="button"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-600 shadow-2xs cursor-default"
+              >
+                <Server className="w-3.5 h-3.5" />
+                <span>AuraAI Workflows Studio</span>
+              </button>
+            </div>
+
+            {/* Check / Reload Status */}
+            <button
+              type="button"
+              onClick={checkLangflowStatus}
+              disabled={isCheckingLangflow}
+              className="p-2 text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 border border-slate-200 rounded-xl transition-all cursor-pointer"
+              title="Refresh Service Status"
+            >
+              <RefreshCw className={`w-4 h-4 ${isCheckingLangflow ? 'animate-spin text-indigo-600' : ''}`} />
+            </button>
+
+            {/* Open in New Tab */}
+            <a
+              href={targetUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 border border-slate-200 text-xs font-semibold rounded-xl transition-all cursor-pointer"
+            >
+              <Globe className="w-3.5 h-3.5 text-indigo-600" />
+              <span>Open in New Tab</span>
+            </a>
+
+            {/* Fullscreen Toggle */}
+            <button
+              type="button"
+              onClick={() => setIsFullscreen(!isFullscreen)}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl shadow-sm transition-all cursor-pointer"
+            >
+              {isFullscreen ? (
+                <>
+                  <Minimize2 className="w-3.5 h-3.5" />
+                  <span>Exit Fullscreen</span>
+                </>
+              ) : (
+                <>
+                  <Maximize2 className="w-3.5 h-3.5" />
+                  <span>Fullscreen</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* 100% Screen Height Fitting Microservice Frame */}
+        <div
+          className={`bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs relative flex flex-col ${
+            isFullscreen
+              ? 'flex-1 h-[calc(100vh-75px)]'
+              : 'flex-1 min-h-0 w-full h-full'
+          }`}
+        >
+          {isLocalhost && langflowOnline === false ? (
+            <div className="flex-1 w-full h-full min-h-0 rounded-xl border border-dashed border-slate-300 bg-gradient-to-b from-slate-50 to-white flex flex-col items-center justify-center p-8 text-center">
+              <div className="w-16 h-16 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center mb-4 shadow-sm">
+                <Server className="w-8 h-8 text-amber-600" />
+              </div>
+              <h4 className="text-base font-bold text-slate-900 mb-2">
+                AuraAI Workflows Microservice is Not Running on Port 7860
+              </h4>
+              <p className="text-xs text-slate-600 max-w-md mb-6 leading-relaxed">
+                The local AuraAI Workflows microservice daemon is currently not running on <code className="bg-slate-100 text-indigo-700 font-mono px-1.5 py-0.5 rounded text-xs font-semibold">http://localhost:7860</code>.
+                You can design multi-agent workflows immediately using the native visual canvas, or start the AuraAI Workflows service in your terminal.
+              </p>
+
+              <div className="flex flex-wrap items-center justify-center gap-3 mb-6">
+                <button
+                  type="button"
+                  onClick={() => setViewMode('builder')}
+                  className="flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl shadow-md shadow-indigo-600/20 transition-all cursor-pointer"
+                >
+                  <GitFork className="w-4 h-4" />
+                  Switch to Native workflowsAURA Canvas
+                </button>
+                <button
+                  type="button"
+                  onClick={checkLangflowStatus}
+                  disabled={isCheckingLangflow}
+                  className="flex items-center gap-2 px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold rounded-xl shadow-xs transition-all cursor-pointer"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${isCheckingLangflow ? 'animate-spin text-indigo-600' : ''}`} />
+                  Retry Connection
+                </button>
+              </div>
+
+              <div className="bg-slate-900 text-slate-200 rounded-xl p-3.5 max-w-md w-full text-left font-mono text-xs border border-slate-800 shadow-sm">
+                <div className="text-[11px] text-slate-400 mb-1 font-sans font-medium">To run LangFlow locally:</div>
+                <div className="text-emerald-400 select-all">powershell -ExecutionPolicy Bypass -File .\start_langflow.ps1</div>
+              </div>
+            </div>
+          ) : (
+            <iframe
+              src={targetUrl}
+              title="LangFlow Studio Microservice"
+              className="w-full h-full border-0 flex-1 min-h-0"
+            />
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex-1 bg-[#F8FAFF] text-slate-800 min-h-screen overflow-y-auto p-6 md:p-8 flex flex-col relative">
+    <div className="flex-1 bg-[#F8FAFF] text-slate-800 h-full min-h-0 overflow-y-auto p-4 md:p-6 flex flex-col relative">
       {/* Header section */}
       <div className="max-w-7xl mx-auto w-full space-y-6 flex-1 flex flex-col">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-6">
           <div>
             <div className="flex items-center gap-2 text-indigo-600 text-xs font-semibold uppercase tracking-wider mb-1">
               <GitFork className="w-4 h-4 text-indigo-600" />
-              LangFlow Movable DAG Node Studio
+              AuraAI Multi-Agent Flow Studio
             </div>
             <h1 className="text-2xl md:text-3xl font-bold text-slate-900 tracking-tight flex items-center gap-3">
               workflowsAURA
               <span className="text-xs bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full border border-emerald-200 font-medium flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                LangFlow Microservice Ready (Port 7860/8000)
+                AuraAI Workflows Engine Ready (Port 7860/8000)
               </span>
             </h1>
             <p className="text-sm text-slate-500 mt-1">
@@ -585,7 +888,7 @@ export const WorkflowBuilderView: React.FC = () => {
                 }`}
               >
                 <Server className="w-3.5 h-3.5" />
-                LangFlow Studio Microservice
+                AuraAI Workflows Studio
               </button>
             </div>
 
@@ -758,65 +1061,7 @@ export const WorkflowBuilderView: React.FC = () => {
           </div>
         </div>
 
-        {viewMode === 'embedded_langflow' ? (() => {
-          const isLocalhost = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
-          const rawLangflowUrl = import.meta.env.VITE_LANGFLOW_URL;
-          const isValidRemoteLangflow = rawLangflowUrl && !rawLangflowUrl.includes('workflowsaura-langflow-ui.vercel.app');
-          const targetUrl = isLocalhost ? "http://localhost:3001" : (isValidRemoteLangflow ? rawLangflowUrl : "https://workflows-aura-lang-flow.vercel.app");
-
-          return (
-            /* Live Embedded LangFlow Microservice View */
-            <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col flex-1 min-h-[680px]">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-200 pb-3 mb-3">
-                <div className="flex items-center gap-2">
-                  <Server className="w-5 h-5 text-indigo-600 animate-pulse" />
-                  <div>
-                    <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                      Official LangFlow Studio Microservice
-                      <span className="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-mono font-medium">
-                        {isLocalhost ? 'Status: Active (Backend :7860 | UI :3001)' : 'Status: Production Cloud Mode'}
-                      </span>
-                    </h3>
-                    <p className="text-xs text-slate-500">
-                      Running live cloned LangFlow repository connected directly to workflowsAURA microservice proxy.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <a
-                    href={targetUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg shadow-sm transition-all"
-                  >
-                    <Globe className="w-3.5 h-3.5 text-white" />
-                    Open Studio in New Tab
-                  </a>
-                  <button
-                    onClick={() => setViewMode('builder')}
-                    className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold rounded-lg transition-all border border-indigo-200"
-                  >
-                    <GitFork className="w-3.5 h-3.5" />
-                    Switch to workflowsAURA Canvas
-                  </button>
-                </div>
-              </div>
-
-              <div className="flex-1 w-full h-full min-h-[620px] rounded-xl overflow-hidden border border-slate-200 shadow-inner bg-slate-50 relative flex items-center justify-center">
-                <iframe
-                  src={targetUrl}
-                  title="LangFlow Studio Microservice"
-                  className="w-full h-full min-h-[620px] border-0"
-                />
-              </div>
-            </div>
-          );
-        })() : null}
-
-        {viewMode === 'builder' && (
-        /* Main Canvas & Inspector Split View */
-        /* Main Canvas & Inspector Split View */
+        {/* Main Canvas & Inspector Split View */}
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 flex-1 min-h-[500px]">
           {/* Visual Canvas Area (3 Cols) */}
           <div className="lg:col-span-3 bg-slate-50 border border-slate-200 rounded-2xl p-6 relative overflow-hidden shadow-sm flex flex-col justify-between group">
@@ -1288,7 +1533,6 @@ export const WorkflowBuilderView: React.FC = () => {
             )}
           </div>
         </div>
-      )}
       </div>
 
       {/* Component Palette Modal */}

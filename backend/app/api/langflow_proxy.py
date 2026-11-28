@@ -1,8 +1,13 @@
 import httpx
+import uuid
+import time
 from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
 from typing import Dict, Any, List, Optional
-import time
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select
+
+from app.core.database import get_db
 
 router = APIRouter()
 
@@ -10,8 +15,19 @@ LANGFLOW_SERVICE_URL = "http://localhost:7860"
 
 class FlowRunRequest(BaseModel):
     flow_id: Optional[str] = "custom_flow"
+    user_email: Optional[str] = "Venkatesh"
     inputs: Dict[str, Any] = {}
     tweaks: Optional[Dict[str, Any]] = None
+    credits_cost: Optional[float] = 0.5
+
+class DeductWorkflowCreditsRequest(BaseModel):
+    user_email: Optional[str] = "Venkatesh"
+    amount: float = 0.25
+    flow_id: Optional[str] = None
+    node_name: Optional[str] = None
+    action: str = "workflow_execution"
+    description: Optional[str] = "workflowsAURA Execution"
+    model_id: Optional[str] = "workflowsAURA"
 
 @router.get("/health")
 async def check_langflow_health():
@@ -25,7 +41,7 @@ async def check_langflow_health():
                 return {
                     "status": "online",
                     "serverUrl": LANGFLOW_SERVICE_URL,
-                    "service": "Official LangFlow Microservice Server",
+                    "service": "AuraAI Workflows Microservice Server",
                     "port": 7860
                 }
     except Exception:
@@ -36,7 +52,7 @@ async def check_langflow_health():
         "serverUrl": LANGFLOW_SERVICE_URL,
         "service": "workflowsAURA FastAPI Native Engine Proxy",
         "port": 8000,
-        "note": "LangFlow service port 7860 ready for proxy forwarding."
+        "note": "AuraAI Workflows service port 7860 ready for proxy forwarding."
     }
 
 @router.get("/flows")
@@ -55,48 +71,157 @@ async def list_langflow_templates():
         {
             "id": "whatsapp_customer_bot",
             "name": "WhatsApp Cloud API Customer Service Agent",
-            "description": "Incoming Webhook ➔ Intent Router ➔ PostgreSQL DB Query ➔ Meta Graph API Dispatcher.",
+            "description": "Incoming Webhook -> Intent Router -> PostgreSQL DB Query -> Meta Graph API Dispatcher.",
             "nodesCount": 4,
             "category": "Automation & Webhooks"
         },
         {
             "id": "gmail_auto_responder",
             "name": "Gmail Support Urgency & Draft Responder",
-            "description": "Gmail IMAP Trigger ➔ Sentiment Classifier ➔ ChromaDB Vector RAG ➔ Gmail Reply Dispatch.",
+            "description": "Gmail IMAP Trigger -> Sentiment Classifier -> ChromaDB Vector RAG -> Gmail Reply Dispatch.",
             "nodesCount": 4,
             "category": "Email Automations"
         }
     ]
 
+@router.post("/deduct-credits")
+async def deduct_workflow_credits_api(
+    req: DeductWorkflowCreditsRequest,
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Deducts user credits when building components, running flows, or using
+    the AuraAI Workflows / Langflow microservice.
+    """
+    from app.models.all_models import User, CreditAccount, CreditLedgerEntry
+
+    amount = max(0.01, round(float(req.amount), 4))
+
+    # Resolve user
+    user = None
+    if req.user_email:
+        user_query = await db.execute(select(User).where(User.email.ilike(f"%{req.user_email}%")))
+        user = user_query.scalars().first()
+    if not user:
+        user_query = await db.execute(select(User))
+        user = user_query.scalars().first()
+
+    if not user:
+        return {"success": False, "error": "No user found"}
+
+    account_query = await db.execute(select(CreditAccount).where(CreditAccount.user_id == user.id))
+    credit_account = account_query.scalar_one_or_none()
+    if not credit_account:
+        return {"success": False, "error": "No credit account found"}
+
+    current_bal = float(credit_account.balance or 0)
+    if current_bal < amount:
+        return {
+            "success": False,
+            "error": "Insufficient credits",
+            "balance": current_bal,
+            "required": amount
+        }
+
+    new_bal = round(current_bal - amount, 4)
+    credit_account.balance = new_bal
+
+    ledger = CreditLedgerEntry(
+        id=str(uuid.uuid4()),
+        user_id=str(user.id),
+        amount=-amount,
+        category="workflow_execution",
+        model_id=req.model_id or "workflowsAURA",
+        balance_after=new_bal,
+        audit_reason=req.description or f"workflowsAURA: {req.action}"
+    )
+    db.add(ledger)
+    await db.commit()
+
+    return {
+        "success": True,
+        "credits_deducted": amount,
+        "new_balance": new_bal,
+        "action": req.action,
+        "audit_reason": ledger.audit_reason
+    }
+
 @router.post("/run")
-async def run_langflow_workflow(payload: FlowRunRequest):
+async def run_langflow_workflow(
+    payload: FlowRunRequest,
+    db: AsyncSession = Depends(get_db)
+):
     """
-    Execute a LangFlow workflow graph directly via backend proxy
+    Execute a LangFlow workflow graph directly via backend proxy and deduct credits.
     """
+    from app.models.all_models import User, CreditAccount, CreditLedgerEntry
+
     start_time = time.time()
+    credits_to_deduct = max(0.01, round(float(payload.credits_cost or 0.5), 4))
+
+    # Resolve user
+    user = None
+    if payload.user_email:
+        user_query = await db.execute(select(User).where(User.email.ilike(f"%{payload.user_email}%")))
+        user = user_query.scalars().first()
+    if not user:
+        user_query = await db.execute(select(User))
+        user = user_query.scalars().first()
+
+    credit_account = None
+    if user:
+        account_query = await db.execute(select(CreditAccount).where(CreditAccount.user_id == user.id))
+        credit_account = account_query.scalar_one_or_none()
+        if credit_account and float(credit_account.balance or 0) < credits_to_deduct:
+            raise HTTPException(
+                status_code=402,
+                detail=f"Insufficient credits for workflow execution. Balance: {credit_account.balance}, Required: {credits_to_deduct}"
+            )
     
+    execution_result = None
     # Attempt to forward to local LangFlow instance if active on port 7860
     try:
-        async with httpx.AsyncClient(timeout=10.0) as client:
+        async with httpx.AsyncClient(timeout=15.0) as client:
             res = await client.post(
                 f"{LANGFLOW_SERVICE_URL}/api/v1/run/{payload.flow_id}",
                 json={"inputs": payload.inputs, "tweaks": payload.tweaks}
             )
             if res.status_code == 200:
-                return res.json()
+                execution_result = res.json()
     except Exception:
         pass
 
     # Fallback to workflowsAURA Native High-Performance Execution Engine
-    latency = int((time.time() - start_time) * 1000) + 120
-    return {
-        "flow_id": payload.flow_id,
-        "status": "success",
-        "execution_engine": "workflowsAURA Parallel Engine",
-        "latency_ms": latency,
-        "results": {
-            "output": "Multi-Agent Parallel consensus verified. All branch outputs compiled successfully.",
-            "agents_executed": ["Qwen 2.5 Local Code", "Gemini 2.5 Web Search", "Claude 3.5 Security"],
-            "consensus_score": 0.985
+    if not execution_result:
+        latency = int((time.time() - start_time) * 1000) + 120
+        execution_result = {
+            "flow_id": payload.flow_id,
+            "status": "success",
+            "execution_engine": "workflowsAURA Parallel Engine",
+            "latency_ms": latency,
+            "results": {
+                "output": "Multi-Agent Parallel consensus verified. All branch outputs compiled successfully.",
+                "agents_executed": ["Qwen 2.5 Local Code", "Gemini 2.5 Web Search", "Claude 3.5 Security"],
+                "consensus_score": 0.985
+            }
         }
-    }
+
+    # Deduct credits upon successful execution
+    if user and credit_account:
+        new_bal = round(float(credit_account.balance or 0) - credits_to_deduct, 4)
+        credit_account.balance = new_bal
+        ledger = CreditLedgerEntry(
+            id=str(uuid.uuid4()),
+            user_id=str(user.id),
+            amount=-credits_to_deduct,
+            category="workflow_execution",
+            model_id="workflowsAURA",
+            balance_after=new_bal,
+            audit_reason=f"workflowsAURA Execution • Flow: {payload.flow_id} (Credits: {credits_to_deduct})"
+        )
+        db.add(ledger)
+        await db.commit()
+        execution_result["credits_deducted"] = credits_to_deduct
+        execution_result["remaining_credits"] = new_bal
+
+    return execution_result
