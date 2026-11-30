@@ -91,8 +91,12 @@ def analyze_code_rules(content: str, filename: str, user_prompt: str) -> List[Di
     for idx, line in enumerate(lines, 1):
         line_clean = line.strip()
 
+        # Skip pure comment lines so comments mentioning 'eval()' or 'api_key' are not flagged
+        if line_clean.startswith("#") or line_clean.startswith("//") or line_clean.startswith("/*") or line_clean.startswith("*"):
+            continue
+
         # 1. Hardcoded API keys or Secrets
-        if re.search(r'(?:api[_-]?key|secret|password|token)\s*=\s*["\'][A-Za-z0-9_\-]{8,}["\']', line_clean, re.I):
+        if re.search(r'(?:api[_-]?key|secret(?:[_-]?key)?|password|token|auth[_-]?token)\s*=\s*["\'][A-Za-z0-9_\-]{8,}["\']', line_clean, re.I):
             issues.append({
                 "id": f"sec-secret-{idx}",
                 "severity": "critical",
@@ -106,19 +110,58 @@ def analyze_code_rules(content: str, filename: str, user_prompt: str) -> List[Di
                 "explanation": "Hardcoded credentials can be leaked in source control. Always load API keys and passwords from environment variables or a secret vault."
             })
 
-        # 2. SQL Injection Vulnerability
-        if re.search(r'(?:execute|query)\s*\(\s*f["\'].*SELECT|INSERT|UPDATE|DELETE.*\{', line_clean, re.I):
+        # 2. Insecure Hashing (MD5 / SHA1)
+        if re.search(r'\bhashlib\.(?:md5|sha1)\s*\(', line_clean, re.I):
+            issues.append({
+                "id": f"sec-insecure-hash-{idx}",
+                "severity": "high",
+                "category": "Security",
+                "title": "Insecure Cryptographic Hash (MD5 / SHA1)",
+                "description": "MD5 and SHA1 are cryptographically broken algorithms susceptible to hash collision and rainbow table attacks.",
+                "file": filename,
+                "line": idx,
+                "originalSnippet": line_clean,
+                "suggestedFix": '# Use strong password hashing like bcrypt or argon2:\nimport bcrypt\npass_hash = bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()',
+                "explanation": "MD5 hashes can be inverted in seconds using GPU rainbow tables. Always use salted, adaptive hashing functions like bcrypt, Argon2, or PBKDF2 for credentials."
+            })
+
+        # 3. SQL Injection Vulnerability (String concatenation, f-strings, format, or % formatting)
+        is_sqli = (
+            re.search(r'(?:execute|query|raw)\s*\(\s*f["\'].*?(?:SELECT|INSERT|UPDATE|DELETE|DROP|ALTER|CREATE).*?\{', line_clean, re.I) or
+            re.search(r'(?:execute|query|raw)\s*\(\s*["\'].*?(?:SELECT|INSERT|UPDATE|DELETE|DROP|ALTER|CREATE).*?["\']\s*\+', line_clean, re.I) or
+            re.search(r'(?:execute|query|raw)\s*\(\s*["\'].*?(?:SELECT|INSERT|UPDATE|DELETE|DROP|ALTER|CREATE).*?%\s*\(?', line_clean, re.I) or
+            re.search(r'(?:execute|query|raw)\s*\(\s*["\'].*?(?:SELECT|INSERT|UPDATE|DELETE|DROP|ALTER|CREATE).*?\.format\s*\(', line_clean, re.I) or
+            (re.search(r'\bcursor\.execute\s*\(', line_clean) and "+" in line_clean and any(k in line_clean.upper() for k in ["SELECT", "FROM", "WHERE", "UPDATE", "INSERT"]))
+        )
+        if is_sqli:
             issues.append({
                 "id": f"sec-sqli-{idx}",
                 "severity": "critical",
                 "category": "Security",
-                "title": "Potential SQL Injection Vulnerability",
-                "description": "SQL query is formatted using Python f-strings directly with user parameters instead of parameterized queries.",
+                "title": "SQL Injection Vulnerability",
+                "description": "SQL query is constructed using dynamic string concatenation / formatting with raw user inputs instead of parameterized queries.",
                 "file": filename,
                 "line": idx,
                 "originalSnippet": line_clean,
-                "suggestedFix": 'cursor.execute("SELECT * FROM users WHERE id = %s", (user_id,))',
-                "explanation": "Unescaped string interpolation in SQL statements allows attackers to alter query logic, bypass authentication, or exfiltrate databases."
+                "suggestedFix": 'cursor.execute("SELECT * FROM users WHERE name = ? AND pass = ?", (username, pass_hash))',
+                "explanation": "Direct string interpolation in SQL statements allows attackers to inject SQL syntax, bypass authentication, drop tables, or exfiltrate databases."
+            })
+
+        # 4. OS Command Injection
+        if re.search(r'\b(?:os\.system|os\.popen|subprocess\.(?:call|run|Popen))\s*\(.*?\+', line_clean, re.I) or \
+           re.search(r'\b(?:os\.system|os\.popen)\s*\(', line_clean, re.I) or \
+           re.search(r'\bsubprocess\.(?:call|run|Popen|run)\s*\(.*?shell\s*=\s*True', line_clean, re.I):
+            issues.append({
+                "id": f"sec-cmd-injection-{idx}",
+                "severity": "critical",
+                "category": "Security",
+                "title": "OS Command Injection Vulnerability",
+                "description": "Untrusted input is passed directly to the operating system shell through os.system() or shell execution.",
+                "file": filename,
+                "line": idx,
+                "originalSnippet": line_clean,
+                "suggestedFix": 'import subprocess\nsubprocess.run(["ping", "-c", "1", host], check=True, shell=False)',
+                "explanation": "Passing concatenated strings to os.system() lets attackers inject shell separators (like '; rm -rf /' or '&& curl evil.com') executing arbitrary OS commands."
             })
 
         # 3. Bare except clauses (swallowing errors)
