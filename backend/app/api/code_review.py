@@ -8,6 +8,12 @@ from urllib.parse import quote
 from typing import List, Optional, Dict, Any
 from pydantic import BaseModel
 from fastapi import APIRouter, HTTPException
+from app.core.config import settings
+
+try:
+    from google import genai
+except ImportError:
+    genai = None
 
 router = APIRouter()
 
@@ -272,6 +278,135 @@ def analyze_code_rules(content: str, filename: str, user_prompt: str) -> List[Di
 
     return issues
 
+async def analyze_code_with_llm(content: str, filename: str, user_prompt: str = "", model_id: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    """
+    Semantic AI Code Review Agent.
+    Uses LLM reasoning (Gemini / Ollama) guided by a comprehensive prompt to detect all categories
+    of issues (security vulnerabilities, logic flaws, race conditions, bugs, resource leaks, performance bottlenecks)
+    without relying on fragile hardcoded static rules.
+    """
+    custom_instruction = ""
+    if user_prompt and user_prompt.strip():
+        custom_instruction = f"""
+USER CUSTOM FOCUS / REVIEW INSTRUCTIONS:
+"{user_prompt.strip()}"
+Pay close attention to these instructions while conducting your full review.
+"""
+
+    prompt = f"""You are AuraAI Senior Code Review Agent & Principal Application Security Engineer.
+Perform an exhaustive, production-grade code review of the provided code or Git diff.
+
+Target File: {filename}
+{custom_instruction}
+
+ANALYSIS CRITERIA - EXAMINE THOROUGHLY FOR ALL TYPES OF ISSUES:
+1. SECURITY VULNERABILITIES:
+   - Injection flaws: SQL injection (concatenation, f-strings, format), OS command injection (os.system, subprocess), Code injection (eval, exec, compile), NoSQL/LDAP/XPath injection.
+   - Authentication & Cryptography: Insecure hashing (MD5/SHA1 for passwords), hardcoded secrets/API keys/passwords/tokens/private keys, broken auth checks.
+   - Dangerous Deserialization: eval(), pickle.loads(), yaml.load(), untrusted data handling.
+   - Network & Web: SSRF, Path Traversal, CORS issues, open redirects, sensitive data leakage in logs.
+
+2. LOGIC FLAWS, EDGE CASES & BUGS:
+   - Off-by-one errors, boundary condition failures (zero division, negative values, null/empty collections).
+   - Unhandled None/null dereferences, missing type guards.
+   - Inverted conditionals, unreachable code, incorrect boolean logic.
+   - Flawed state management, missing return values on error paths.
+
+3. CONCURRENCY & RACE CONDITIONS:
+   - Non-atomic check-then-act operations (e.g. balance deduction without row locks or transactions).
+   - Shared mutable state without locks, deadlock vulnerabilities, async event loop blocking.
+
+4. RESOURCE LEAKS & RELIABILITY:
+   - Unclosed file handles, database connections, sockets, or HTTP sessions.
+   - Missing context managers (`with` statements) or missing `finally` cleanup.
+   - Bare `except:` clauses swallowing exceptions, improper error propagation.
+
+5. PERFORMANCE & ARCHITECTURE:
+   - Synchronous network/file I/O calls inside asynchronous loops blocking the event loop.
+   - Unbounded memory allocations, redundant iterations, N+1 query patterns, missing timeouts.
+
+SOURCE CODE TO REVIEW:
+```
+{content}
+```
+
+REQUIRED OUTPUT FORMAT:
+You MUST respond with ONLY a valid, parseable JSON object matching this exact structure:
+{{
+  "healthScore": <integer 0-100 reflecting overall code quality and security; deduct heavily for critical/high flaws>,
+  "verdict": "<Concise 1-sentence verdict summarising risk level and merge recommendation>",
+  "summary": "<2-3 sentence technical summary of findings>",
+  "issues": [
+    {{
+      "id": "iss-1",
+      "severity": "critical" | "high" | "medium" | "low" | "info",
+      "category": "Security" | "Bug" | "Performance" | "Best Practice",
+      "title": "<Concise descriptive title>",
+      "description": "<Clear explanation of the flaw, root cause, and potential exploit or failure>",
+      "file": "{filename}",
+      "line": <exact integer line number in source where flaw occurs>,
+      "originalSnippet": "<exact code line or snippet with the problem>",
+      "suggestedFix": "<production-ready, safe replacement code>",
+      "explanation": "<deep-dive explanation of the flaw and why the fix works>"
+    }}
+  ]
+}}
+Do NOT output any markdown code blocks, backticks, introduction, or conclusion. Return strictly the raw JSON object.
+"""
+
+    # 1. Try Google Gemini
+    if settings.GEMINI_API_KEY and genai:
+        gemini_models = ["gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-flash-latest"]
+        try:
+            client = genai.Client(api_key=settings.GEMINI_API_KEY)
+            for model_name in gemini_models:
+                try:
+                    resp = client.models.generate_content(
+                        model=model_name,
+                        contents=prompt
+                    )
+                    if resp and resp.text:
+                        cleaned = resp.text.strip()
+                        if cleaned.startswith("```"):
+                            cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned)
+                            cleaned = re.sub(r"\s*```$", "", cleaned)
+                        parsed = json.loads(cleaned)
+                        if "issues" in parsed and isinstance(parsed["issues"], list):
+                            return parsed
+                except Exception as model_err:
+                    print(f"[CodeReviewAgent] Gemini {model_name} attempt: {model_err}")
+                    continue
+        except Exception as ge:
+            print(f"[CodeReviewAgent] Gemini client error: {ge}")
+
+    # 2. Try Local Ollama (AuraAi / Qwen)
+    try:
+        ollama_url = f"{settings.OLLAMA_BASE_URL.rstrip('/')}/api/generate"
+        target_ollama_model = model_id if (model_id and "aura" in model_id.lower()) else "auraai"
+        async with httpx.AsyncClient(timeout=45.0) as http_client:
+            req_body = {
+                "model": target_ollama_model,
+                "prompt": prompt,
+                "format": "json",
+                "stream": False,
+                "options": {"temperature": 0.1}
+            }
+            resp = await http_client.post(ollama_url, json=req_body)
+            if resp.status_code == 200:
+                res_data = resp.json()
+                raw_text = res_data.get("response", "").strip()
+                if raw_text:
+                    if raw_text.startswith("```"):
+                        raw_text = re.sub(r"^```(?:json)?\s*", "", raw_text)
+                        raw_text = re.sub(r"\s*```$", "", raw_text)
+                    parsed = json.loads(raw_text)
+                    if "issues" in parsed and isinstance(parsed["issues"], list):
+                        return parsed
+    except Exception as oe:
+        print(f"[CodeReviewAgent] Ollama error: {oe}")
+
+    return None
+
 @router.post("/analyze")
 async def analyze_code_for_review(request: CodeReviewRequest):
     start_time = time.time()
@@ -281,43 +416,64 @@ async def analyze_code_for_review(request: CodeReviewRequest):
 
     filename = request.filename or ("pull_request.diff" if request.sourceType == "diff" else "main.py")
     
-    # Run heuristic & semantic inspection
-    issues = analyze_code_rules(request.content, filename, request.userPrompt or "")
+    # 1. Primary: Run AI-driven semantic review via LLM prompt
+    ai_report = await analyze_code_with_llm(
+        request.content,
+        filename,
+        request.userPrompt or "",
+        request.modelId
+    )
     
-    # Calculate health score (100 base)
-    score = 100
-    for issue in issues:
-        sev = issue["severity"]
-        if sev == "critical": score -= 25
-        elif sev == "high": score -= 15
-        elif sev == "medium": score -= 8
-        elif sev == "low": score -= 3
+    if ai_report and "issues" in ai_report:
+        issues = ai_report.get("issues", [])
+        for idx, iss in enumerate(issues, 1):
+            if not iss.get("id"):
+                iss["id"] = f"ai-iss-{idx}"
+            if "file" not in iss or not iss["file"]:
+                iss["file"] = filename
+        
+        score = ai_report.get("healthScore", 100)
+        verdict = ai_report.get("verdict", "")
+        summary = ai_report.get("summary", "")
+    else:
+        # 2. Fallback: Heuristic scanner if LLM is temporarily unreachable
+        issues = analyze_code_rules(request.content, filename, request.userPrompt or "")
+        score = 100
+        for issue in issues:
+            sev = issue["severity"]
+            if sev == "critical": score -= 25
+            elif sev == "high": score -= 15
+            elif sev == "medium": score -= 8
+            elif sev == "low": score -= 3
+        score = max(10, min(100, score))
+        verdict = ""
+        summary = ""
 
-    score = max(10, min(100, score))
-    
-    critical_count = sum(1 for i in issues if i["severity"] == "critical")
-    high_count = sum(1 for i in issues if i["severity"] == "high")
-    medium_count = sum(1 for i in issues if i["severity"] == "medium")
-    low_count = sum(1 for i in issues if i["severity"] == "low")
+    critical_count = sum(1 for i in issues if i.get("severity") == "critical")
+    high_count = sum(1 for i in issues if i.get("severity") == "high")
+    medium_count = sum(1 for i in issues if i.get("severity") == "medium")
+    low_count = sum(1 for i in issues if i.get("severity") == "low")
     
     lines_count = len(request.content.split("\n"))
-
-    # Generate summary verdict
-    if critical_count > 0:
-        verdict = f"Critical Risk: {critical_count} critical vulnerability detected. Immediate fix required before production deployment."
-    elif high_count > 0:
-        verdict = f"Needs Changes: {high_count} high severity issues found. Code should be refactored."
-    elif len(issues) > 0:
-        verdict = f"Acceptable with Suggestions: {len(issues)} minor improvements recommended."
-    else:
-        verdict = "Clean Code: No security or logic anomalies detected. Ready for merge."
-
     latency_ms = int((time.time() - start_time) * 1000)
+
+    if not verdict:
+        if critical_count > 0:
+            verdict = f"Critical Risk: {critical_count} critical vulnerability detected. Immediate fix required before production deployment."
+        elif high_count > 0:
+            verdict = f"Needs Changes: {high_count} high severity issues found. Code should be refactored."
+        elif len(issues) > 0:
+            verdict = f"Acceptable with Suggestions: {len(issues)} minor improvements recommended."
+        else:
+            verdict = "Clean Code: No security or logic anomalies detected. Ready for merge."
+
+    if not summary:
+        summary = f"Analyzed {lines_count} lines across {filename} in {latency_ms}ms."
 
     return {
         "healthScore": score,
         "verdict": verdict,
-        "summary": f"Analyzed {lines_count} lines across {filename} in {latency_ms}ms.",
+        "summary": summary,
         "metrics": {
             "linesReviewed": lines_count,
             "totalIssues": len(issues),
