@@ -80,7 +80,7 @@ export const UserGuideView: React.FC = () => {
       whatYouSee:
         'The welcoming hero banner ("Good Afternoon, Rupasree!"), the Model Dropdown, the API Key/Model Source toggle, Credit indicator, Action Category Pills (All, Write, Code, Image, Doc, Research), the central Prompt Composer, Three Setup Cards, Quick Access Tools, and Popular Prompts.',
       howToUseIt: [
-        'Step 1 - Select a Model: Click the "Select Model" dropdown to pick between Gemini 2.5 Flash, GPT-4o, Claude 3.5 Sonnet, or local models (Llama 3.3, DeepSeek R1, Qwen Coder).',
+        'Step 1 - Select a Model: Click the "Select Model" dropdown to pick between Gemini 2.5 Flash, GPT-4o, Claude 3.5 Sonnet, or local models (Llama 3.3, DeepSeek R1, Aura Ai).',
         'Step 2 - Choose Execution Mode: Click "Use My API Key" to use your personal key (0 platform credits charged), or click "Platform Credits" to use admin-managed local/cloud GPU credits.',
         'Step 3 - Compose Prompt: Type your instructions into the large text area. Use Shift+Enter for newlines and Enter to send.',
         'Step 4 - Add Tools & Attachments: Click "Attach" to upload files, "Web Search" to pull live internet data, or "Code Runner" to enable sandbox execution.',

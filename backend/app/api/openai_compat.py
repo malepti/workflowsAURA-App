@@ -20,7 +20,7 @@ router = APIRouter()
 
 def resolve_ollama_model(model_name: str) -> str:
     m = model_name.lower()
-    if "qwen" in m:
+    if "aura" in m or "qwen" in m:
         return "qwen2.5-coder:32b"
     elif "llama" in m:
         return "llama3"

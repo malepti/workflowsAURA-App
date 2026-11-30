@@ -52,7 +52,7 @@ export const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
     description: 'For active creators, coders, and power users needing higher credit limits.',
     features: [
       '1,500 monthly platform credits',
-      'All local Ollama models (Llama 3.3, Qwen Coder)',
+      'All local Ollama models (Llama 3.3, Aura Ai)',
       'Faster priority inference queue',
       'Uncapped chat history & instant export',
       'Rate limits up to 30 req/min',
@@ -132,10 +132,10 @@ export const INITIAL_MODELS: AIModel[] = [
   },
   {
     id: 'qwen2.5-coder:3b',
-    name: 'Qwen 2.5 Coder',
+    name: 'Aura Ai',
     provider: 'ollama',
-    providerName: 'Local Ollama Cluster',
-    description: 'Local code generation powerhouse running directly on your offline Ollama daemon (localhost:11434).',
+    providerName: 'Aura Ai Local Engine',
+    description: 'Aura Ai native local intelligence powerhouse running directly on your offline machine with 0-Cost inference.',
     contextWindow: '32k tokens',
     creditsPerRequest: 0,
     estimatedCostUsd: 0.0,
@@ -152,7 +152,7 @@ export const INITIAL_MODELS: AIModel[] = [
     },
     allowedPlans: ['free', 'plus', 'pro', 'enterprise'],
     latencyMs: 160,
-    badge: 'Live Local Ollama'
+    badge: 'Aura Ai Local Engine'
   },
   {
     id: 'gpt-4o',
@@ -654,14 +654,14 @@ Would you like to explore setting up an Ollama local cluster or testing BYOK key
 2. Verify \`OLLAMA_ORIGINS=* ollama serve\` if making cross-origin browser calls, or route through our FastAPI / Express backend proxy at \`/api/v1/ollama\`.
 3. Pull desired models: \`ollama pull llama3.3\` and \`ollama pull qwen2.5-coder:32b\`.`,
         timestamp: '18:11',
-        modelUsed: 'Qwen 2.5 Coder 32B',
+        modelUsed: 'Aura Ai (Local Engine)',
         executionMode: 'platform_managed',
         creditsConsumed: 2,
         tokensUsed: { prompt: 75, completion: 160, total: 235 },
         diagnosis: {
-          providerOrigin: 'Self-Hosted Ollama Cluster (Node 01 • NVLink GPU Cluster)',
+          providerOrigin: 'Self-Hosted AuraAI Cluster (Node 01 • NVLink GPU Cluster)',
           modelId: 'qwen-2-5-coder-32b',
-          modelName: 'Qwen 2.5 Coder 32B',
+          modelName: 'Aura Ai (Local Engine)',
           agentHelper: 'AuraAI Code Synthesis & Sandbox Agent v3.1',
           executionMode: 'platform_managed',
           tokensPrompt: 75,

@@ -41,7 +41,7 @@ const PALETTE_NODES = [
   },
   {
     type: 'llm',
-    name: 'Qwen 2.5 Coder (Local Ollama)',
+    name: 'Aura Ai (Local Engine)',
     category: 'Local LLM Agent',
     iconName: 'Cpu',
     config: { model: 'qwen2.5-coder:32b', temperature: 0.2, systemPrompt: 'You are an autonomous customer support router.' }
@@ -298,7 +298,7 @@ export const WorkflowBuilderView: React.FC = () => {
     {
       id: 'node-2',
       type: 'llm',
-      name: 'Qwen 2.5 Coder (Local Ollama)',
+      name: 'Aura Ai (Local Engine)',
       category: 'Local LLM Agent',
       iconName: 'Cpu',
       status: 'idle',
@@ -434,7 +434,7 @@ export const WorkflowBuilderView: React.FC = () => {
         {
           id: 'node-2',
           type: 'llm',
-          name: 'Qwen 2.5 Coder (Local Ollama)',
+          name: 'Aura Ai (Local Engine)',
           category: 'Local LLM Agent',
           iconName: 'Cpu',
           status: 'idle',
@@ -553,7 +553,7 @@ export const WorkflowBuilderView: React.FC = () => {
         {
           id: 'node-2-a',
           type: 'llm',
-          name: 'Agent A: Qwen 2.5 Code Optimizer',
+          name: 'Agent A: Aura Ai Code Optimizer',
           category: 'Parallel Agent A',
           iconName: 'Cpu',
           status: 'idle',
@@ -619,7 +619,7 @@ export const WorkflowBuilderView: React.FC = () => {
       setNodes(prev => prev.map(n => n.id.startsWith('node-2') ? { ...n, status: 'running' } : n));
       setExecutionLogs(logs => [
         ...logs,
-        `[${new Date().toLocaleTimeString()}]  ├─ 🤖 Running Agent A (Qwen 2.5 Code Optimizer)...`,
+        `[${new Date().toLocaleTimeString()}]  ├─ 🤖 Running Agent A (Aura Ai Code Optimizer)...`,
         `[${new Date().toLocaleTimeString()}]  ├─ 🌐 Running Agent B (Gemini 2.5 Web Researcher)...`,
         `[${new Date().toLocaleTimeString()}]  └─ 🛡️ Running Agent C (Claude 3.5 Security Auditor)...`
       ]);
@@ -1395,7 +1395,7 @@ export const WorkflowBuilderView: React.FC = () => {
                         }}
                         className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:border-indigo-600"
                       >
-                        <option value="qwen2.5-coder:32b">Qwen 2.5 Coder (Local Ollama)</option>
+                        <option value="qwen2.5-coder:32b">Aura Ai (Local Engine)</option>
                         <option value="gemini-2.5-flash">Gemini 2.5 Flash (Cloud)</option>
                         <option value="claude-3-5-sonnet">Claude 3.5 Sonnet (BYOK)</option>
                         <option value="gpt-4o">GPT-4o (BYOK)</option>

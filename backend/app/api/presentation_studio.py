@@ -102,7 +102,7 @@ async def sync_selected_model_to_presenton(req: SyncModelRequest):
         payload["GOOGLE_API_KEY"] = settings.GEMINI_API_KEY or ""
         payload["GOOGLE_MODEL"] = "models/gemini-flash-lite-latest"
 
-    elif req.is_local or provider_lower == "ollama" or "qwen" in model_id_lower or "llama" in model_id_lower or "deepseek" in model_id_lower:
+    elif req.is_local or provider_lower == "ollama" or "aura" in model_id_lower or "qwen" in model_id_lower or "llama" in model_id_lower or "deepseek" in model_id_lower:
         payload["LLM"] = "ollama"
         payload["OLLAMA_URL"] = settings.OLLAMA_BASE_URL or "http://localhost:11434"
 
@@ -120,7 +120,8 @@ async def sync_selected_model_to_presenton(req: SyncModelRequest):
                         for tag in available_tags:
                             clean_tag = tag.lower().replace("-", "").replace(".", "").replace(":", "")
                             if (
-                                ("qwen" in clean_req and "qwen" in clean_tag)
+                                ("aura" in clean_req and "aura" in clean_tag)
+                                or ("qwen" in clean_req and "qwen" in clean_tag)
                                 or ("llama" in clean_req and "llama" in clean_tag)
                                 or ("deepseek" in clean_req and "deepseek" in clean_tag)
                                 or (clean_req in clean_tag or clean_tag in clean_req)
@@ -132,7 +133,7 @@ async def sync_selected_model_to_presenton(req: SyncModelRequest):
                         elif available_tags:
                             ollama_model = available_tags[0]
         except Exception:
-            if "qwen" in model_id_lower:
+            if "aura" in model_id_lower or "qwen" in model_id_lower:
                 ollama_model = "qwen2.5-coder:3b"
 
         payload["OLLAMA_MODEL"] = ollama_model

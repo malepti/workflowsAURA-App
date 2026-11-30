@@ -453,7 +453,7 @@ export const HomeView: React.FC = () => {
                 2. Use an Admin-Managed Local Model
               </h3>
               <p className="text-xs text-slate-500 leading-relaxed mb-3">
-                Run private local models like Llama 3.3, DeepSeek R1, or Qwen Coder hosted on Ollama clusters. Deducts transparent platform credits.
+                Run private local models like Llama 3.3, DeepSeek R1, or Aura Ai hosted on Ollama clusters. Deducts transparent platform credits.
               </p>
             </div>
             <div className="flex items-center text-xs font-semibold text-purple-600 group-hover:translate-x-1 transition-transform">

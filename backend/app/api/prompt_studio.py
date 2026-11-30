@@ -117,7 +117,8 @@ async def generate_completion(system_prompt: str, user_content: str, model_id: s
     # 2. Local Ollama (if requested and active)
     is_local_ollama = (
         not gemini_success and (
-            model_id in ["qwen-2-5-coder-32b", "qwen2.5-coder:3b", "qwen2.5-coder:32b", "llama-3-3-70b", "deepseek-r1-distill"]
+            model_id in ["qwen-2-5-coder-32b", "qwen2.5-coder:3b", "qwen2.5-coder:32b", "llama-3-3-70b", "deepseek-r1-distill", "aura-ai", "auraai"]
+            or "aura" in model_id.lower()
             or "qwen" in model_id.lower()
             or "ollama" in model_id.lower()
         )

@@ -123,7 +123,8 @@ async def stream_chat_response(
         
         full_response = ""
         is_local_ollama = (
-            request.modelId in ["qwen-2-5-coder-32b", "qwen2.5-coder:3b", "qwen2.5-coder:32b", "llama-3-3-70b", "deepseek-r1-distill"]
+            request.modelId in ["qwen-2-5-coder-32b", "qwen2.5-coder:3b", "qwen2.5-coder:32b", "llama-3-3-70b", "deepseek-r1-distill", "aura-ai", "auraai"]
+            or "aura" in request.modelId.lower()
             or "qwen" in request.modelId.lower()
             or "ollama" in request.modelId.lower()
         )
@@ -232,7 +233,9 @@ async def stream_chat_response(
                         tags_res = await client.get("http://127.0.0.1:11434/api/tags", timeout=3.0)
                         if tags_res.status_code == 200:
                             installed = [m.get("name") for m in tags_res.json().get("models", [])]
-                            if "qwen2.5-coder:32b" in installed and ("32b" in request.modelId or "32" in request.modelId):
+                            if any("auraai" in str(m).lower() for m in installed):
+                                target_model = next(m for m in installed if "auraai" in str(m).lower())
+                            elif "qwen2.5-coder:32b" in installed and ("32b" in request.modelId or "32" in request.modelId):
                                 target_model = "qwen2.5-coder:32b"
                             elif "qwen2.5-coder:3b" in installed:
                                 target_model = "qwen2.5-coder:3b"

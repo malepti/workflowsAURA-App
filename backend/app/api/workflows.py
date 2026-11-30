@@ -100,7 +100,7 @@ def analyze_intent_and_build_dag(prompt: str) -> Dict[str, Any]:
         agent_node_1 = {
             "id": "node-2",
             "type": "llm",
-            "name": "Qwen 2.5 Coder (Local Ollama Specialist)",
+            "name": "Aura Ai (Local Specialist)",
             "category": "Local LLM Agent",
             "iconName": "Cpu",
             "status": "idle",
@@ -158,7 +158,7 @@ def analyze_intent_and_build_dag(prompt: str) -> Dict[str, Any]:
                 "You are a Principal Software Engineer & Code Reviewer. Analyze code inputs for security risks, "
                 "architectural antipatterns, performance bottlenecks, and generate optimized production-ready patches."
             )
-            agent_name = "Qwen 2.5 Coder (Local Ollama Engine)"
+            agent_name = "Aura Ai (Local Engine)"
             agent_icon = "Cpu"
             agent_category = "Code Agent"
             model_id = "qwen2.5-coder:32b"

@@ -21,7 +21,7 @@ class IntelligentModelRouter:
         if current_model == "auto" or current_model == "smart-router":
             if is_code or len(prompt) > 300:
                 recommended_model = "qwen2.5-coder:32b"
-                reason = "Routed to Local Qwen 2.5 Coder for high-performance coding"
+                reason = "Routed to Local Aura Ai for high-performance coding"
             elif len(prompt) < 100 or is_brief:
                 recommended_model = "qwen2.5-coder:32b"
                 reason = "Routed to Local Model for ultra-fast response & zero credit cost"
@@ -32,7 +32,7 @@ class IntelligentModelRouter:
         return {
             "recommendedModel": recommended_model,
             "routingReason": reason,
-            "isLocal": "qwen" in recommended_model or "llama" in recommended_model,
+            "isLocal": "aura" in recommended_model or "qwen" in recommended_model or "llama" in recommended_model,
             "isBrief": is_brief
         }
 

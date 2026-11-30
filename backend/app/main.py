@@ -105,7 +105,8 @@ async def health_check():
 async def list_models():
     return [
         {"id": "gemini-2.5-flash", "name": "Gemini 2.5 Flash", "provider": "google", "credits": 2},
-        {"id": "qwen2.5-coder:3b", "name": "Qwen 2.5 Coder", "provider": "ollama", "credits": 3, "is_local": True},
+        {"id": "qwen2.5-coder:3b", "name": "Aura Ai", "provider": "ollama", "credits": 0, "is_local": True},
+        {"id": "aura-ai", "name": "Aura Ai", "provider": "ollama", "credits": 0, "is_local": True},
         {"id": "gpt-4o", "name": "GPT-4o", "provider": "openai", "credits": 4},
         {"id": "llama-3-3-70b", "name": "Llama 3.3 70B", "provider": "ollama", "credits": 3, "is_local": True},
         {"id": "deepseek-r1-distill", "name": "DeepSeek R1", "provider": "ollama", "credits": 3, "is_local": True}

@@ -60,10 +60,10 @@ async def sync_app_state(
         },
         {
             "id": "qwen2.5-coder:3b",
-            "name": "Qwen 2.5 Coder",
+            "name": "Aura Ai",
             "provider": "ollama",
-            "providerName": "Local Ollama Cluster",
-            "description": "State-of-the-art open-source coding model running locally on Ollama.",
+            "providerName": "Aura Ai Local Engine",
+            "description": "Aura Ai native local intelligence powerhouse running directly on your offline machine with 0-Cost inference.",
             "contextWindow": "32k tokens",
             "creditsPerRequest": 0,
             "estimatedCostUsd": 0.00,
@@ -73,7 +73,7 @@ async def sync_app_state(
             "capabilities": {"code": True, "vision": False, "reasoning": True, "webSearch": False, "functionCalling": True},
             "allowedPlans": ["free", "plus", "pro", "enterprise"],
             "latencyMs": 90,
-            "badge": "Live Local Ollama"
+            "badge": "Aura Ai Local Engine"
         }
     ]
 

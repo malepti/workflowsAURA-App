@@ -226,7 +226,7 @@ export const AdminConsoleView: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-white p-4 rounded-2xl border border-purple-100 text-xs">
               <div>
                 <span className="text-slate-400 block text-[10px]">Loaded Models</span>
-                <span className="font-bold text-slate-800">4 Active (Llama 3.3, DeepSeek R1, Qwen Coder, Mistral)</span>
+                <span className="font-bold text-slate-800">4 Active (Llama 3.3, DeepSeek R1, Aura Ai, Mistral)</span>
               </div>
               <div>
                 <span className="text-slate-400 block text-[10px]">Cluster Endpoint</span>
