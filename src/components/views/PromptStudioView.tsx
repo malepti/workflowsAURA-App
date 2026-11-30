@@ -62,7 +62,7 @@ export const PromptStudioView: React.FC = () => {
   const [testCases, setTestCases] = useState<PromptTestCase[]>([]);
   const [selectedVersionAId, setSelectedVersionAId] = useState<string>('');
   const [selectedVersionBId, setSelectedVersionBId] = useState<string>('');
-  const [evalModelOverride, setEvalModelOverride] = useState<string>('auto');
+  const [evalModelOverride, setEvalModelOverride] = useState<string>('explore');
 
   // Active Tab: 'matrix' | 'editor' | 'test-cases' | 'diff' | 'magic-enhancer'
   const [activeTab, setActiveTab] = useState<'matrix' | 'editor' | 'test-cases' | 'diff' | 'magic-enhancer'>('matrix');
@@ -239,7 +239,11 @@ export const PromptStudioView: React.FC = () => {
         test_case_ids: testCases.map((tc) => tc.id)
       };
 
-      if (evalModelOverride && evalModelOverride !== 'auto') {
+      if (evalModelOverride === 'explore' || evalModelOverride === 'auto') {
+        payload.model_id_override = selectedModel.id;
+      } else if (evalModelOverride === 'version_default') {
+        // Leave undefined so backend evaluates against each version's configured model
+      } else if (evalModelOverride) {
         payload.model_id_override = evalModelOverride;
       }
 
@@ -374,6 +378,26 @@ export const PromptStudioView: React.FC = () => {
 
   const versionA = versions.find((v) => v.id === selectedVersionAId);
   const versionB = versions.find((v) => v.id === selectedVersionBId);
+
+  // Resolved active testing model (Synchronized with Model Explore by default)
+  const effectiveModel = (() => {
+    if (evalModelOverride === 'explore' || evalModelOverride === 'auto') {
+      return selectedModel;
+    }
+    if (evalModelOverride === 'version_default') {
+      const vModelId = versionA?.modelId || 'llama-3-3-70b';
+      return (
+        models.find((m) => m.id === vModelId) || {
+          id: vModelId,
+          name: vModelId,
+          isLocal: false,
+          providerName: 'Default',
+          latencyMs: 220
+        }
+      );
+    }
+    return models.find((m) => m.id === evalModelOverride) || selectedModel;
+  })();
 
   // Synchronize active version into editable fields
   useEffect(() => {
@@ -519,21 +543,56 @@ export const PromptStudioView: React.FC = () => {
 
           <div className="h-4 w-px bg-slate-200" />
 
-          {/* Model Selector for Testing (All models from Explore Models) */}
-          <div className="flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50/50 px-3 py-1.5 shadow-2xs">
-            <Cpu className="h-4 w-4 text-indigo-600 shrink-0" />
+          {/* Model Selector for Testing (Synchronized with Model Explore) */}
+          <div className="flex items-center gap-2.5 rounded-xl border border-indigo-200/90 bg-gradient-to-r from-indigo-50/80 via-white to-purple-50/50 px-3 py-1.5 shadow-2xs hover:border-indigo-300 transition-all">
+            <div className="relative flex items-center justify-center">
+              <Cpu className="h-4 w-4 text-indigo-600 shrink-0" />
+              <span className="absolute -top-0.5 -right-0.5 flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+              </span>
+            </div>
             <div className="flex flex-col text-left">
-              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider leading-none">Testing Model</span>
+              <div className="flex items-center gap-1.5 leading-none mb-0.5">
+                <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Testing Model</span>
+                <span className="rounded bg-indigo-100 px-1.5 py-0.2 text-[8px] font-extrabold text-indigo-700 uppercase">
+                  {evalModelOverride === 'explore' || evalModelOverride === 'auto'
+                    ? '🎯 Explore Synced'
+                    : evalModelOverride === 'version_default'
+                    ? '⚡ Version'
+                    : 'Custom'}
+                </span>
+              </div>
               <select
                 value={evalModelOverride}
                 onChange={(e) => setEvalModelOverride(e.target.value)}
-                className="bg-transparent text-xs font-bold text-indigo-950 focus:outline-none cursor-pointer max-w-[210px] truncate"
+                className="bg-transparent text-xs font-bold text-indigo-950 focus:outline-none cursor-pointer max-w-[230px] truncate"
+                title="Active testing model. Automatically synchronized with Model Explore."
               >
-                <option value="auto">⚡ Version Defaults (Active Version Model)</option>
-                <optgroup label="🟢 Live Models (Verified Active Execution)">
+                <option value="explore">
+                  🎯 Explore Active: {selectedModel.name} ({selectedModel.isLocal ? 'Local Ollama' : selectedModel.providerName || 'Cloud'})
+                </option>
+                <option value="version_default">
+                  ⚡ Version Default: {versionA?.modelId ? (models.find((m) => m.id === versionA.modelId)?.name || versionA.modelId) : 'llama-3-3-70b'}
+                </option>
+                <optgroup label="🟢 Live & Ready Models">
                   {models.filter((m) => m.isLive).map((m) => (
                     <option key={m.id} value={m.id}>
-                      {m.name} ({m.isLocal ? 'Local Ollama • 0-Cost' : 'Google Gemini API • Live'})
+                      {m.name} ({m.isLocal ? 'Local Ollama • 0-Cost' : `${m.providerName} • Live`})
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label="🖥️ Local Ollama Cluster">
+                  {models.filter((m) => m.isLocal && !m.isLive).map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name} (Local Ollama)
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label="☁️ Cloud Frontier Models">
+                  {models.filter((m) => !m.isLocal && !m.isLive).map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name} ({m.providerName})
                     </option>
                   ))}
                 </optgroup>
@@ -730,6 +789,63 @@ export const PromptStudioView: React.FC = () => {
                 </span>
               </div>
 
+              {/* Active Model Synchronization Banner */}
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-indigo-50/80 via-white to-violet-50/60 p-3 rounded-2xl border border-indigo-100 text-xs shadow-2xs">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex items-center justify-center h-8 w-8 rounded-xl bg-indigo-600 text-white shadow-2xs shrink-0">
+                    <Cpu className="h-4 w-4" />
+                  </div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-slate-500 font-semibold">Active Testing Model:</span>
+                    <span className="font-extrabold text-indigo-950 bg-white px-2.5 py-1 rounded-lg border border-indigo-200/80 shadow-2xs flex items-center gap-1.5">
+                      <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                      {effectiveModel.name}
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                        effectiveModel.isLocal
+                          ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                          : 'bg-blue-100 text-blue-800 border border-blue-200'
+                      }`}
+                    >
+                      {effectiveModel.isLocal ? '🖥️ Local Ollama (0-Cost)' : `☁️ ${effectiveModel.providerName || 'Cloud API'}`}
+                    </span>
+                    <span className="text-[11px] text-slate-400 font-medium">
+                      (~{effectiveModel.latencyMs}ms benchmark latency)
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2.5">
+                  <span className="text-[11px] font-semibold text-slate-500 flex items-center gap-1.5">
+                    {evalModelOverride === 'explore' || evalModelOverride === 'auto' ? (
+                      <>
+                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                        <span className="text-emerald-700 font-bold">Synchronized with Model Explore</span>
+                      </>
+                    ) : evalModelOverride === 'version_default' ? (
+                      <>
+                        <Zap className="h-3.5 w-3.5 text-amber-500" />
+                        <span className="text-amber-700 font-bold">Using Version Saved Defaults</span>
+                      </>
+                    ) : (
+                      <>
+                        <Cpu className="h-3.5 w-3.5 text-indigo-600" />
+                        <span className="text-indigo-700 font-bold">Custom Model Override</span>
+                      </>
+                    )}
+                  </span>
+                  <button
+                    onClick={() => setCurrentView('explore')}
+                    className="inline-flex items-center gap-1.5 text-[11px] font-bold text-indigo-700 hover:text-indigo-900 bg-white hover:bg-indigo-50 px-2.5 py-1 rounded-lg border border-indigo-200 shadow-2xs transition-colors cursor-pointer"
+                    title="Open Model Explore to browse and select another model"
+                  >
+                    <Compass className="h-3.5 w-3.5 text-indigo-600" />
+                    <span>Explore Models</span>
+                  </button>
+                </div>
+              </div>
+
               {testCases.map((tc) => {
                 const resA = evalResults.find((r) => r.testCaseId === tc.id && r.versionId === selectedVersionAId);
                 const resB = evalResults.find((r) => r.testCaseId === tc.id && r.versionId === selectedVersionBId);
@@ -846,7 +962,8 @@ export const PromptStudioView: React.FC = () => {
                           </div>
                         ) : (
                           <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-400">
-                            No evaluation data yet. Click "Run Matrix Evaluation" above.
+                            No evaluation data yet. Click &quot;Run Matrix Evaluation&quot; above to evaluate on{' '}
+                            <span className="font-semibold text-indigo-600">{effectiveModel.name}</span>.
                           </div>
                         )}
                       </div>
@@ -919,7 +1036,8 @@ export const PromptStudioView: React.FC = () => {
                           </div>
                         ) : (
                           <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-400">
-                            No evaluation data yet. Click "Run Matrix Evaluation" above.
+                            No evaluation data yet. Click &quot;Run Matrix Evaluation&quot; above to evaluate on{' '}
+                            <span className="font-semibold text-indigo-600">{effectiveModel.name}</span>.
                           </div>
                         )}
                       </div>
@@ -1128,10 +1246,24 @@ export const PromptStudioView: React.FC = () => {
                         onChange={(e) => setEditableModelId(e.target.value)}
                         className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500 cursor-pointer"
                       >
-                        <optgroup label="🟢 Live Models (Verified Active Execution)">
+                        <optgroup label="🟢 Live Models (Verified Ready)">
                           {models.filter((m) => m.isLive).map((m) => (
                             <option key={m.id} value={m.id}>
-                              {m.name} ({m.isLocal ? 'Local Ollama Cluster • 0-Cost' : 'Google Gemini Cloud API • Live'})
+                              {m.name} ({m.isLocal ? 'Local Ollama • 0-Cost' : `${m.providerName} • Live`})
+                            </option>
+                          ))}
+                        </optgroup>
+                        <optgroup label="🖥️ Local Ollama Cluster">
+                          {models.filter((m) => m.isLocal && !m.isLive).map((m) => (
+                            <option key={m.id} value={m.id}>
+                              {m.name} (Local Ollama)
+                            </option>
+                          ))}
+                        </optgroup>
+                        <optgroup label="☁️ Cloud Frontier Models">
+                          {models.filter((m) => !m.isLocal && !m.isLive).map((m) => (
+                            <option key={m.id} value={m.id}>
+                              {m.name} ({m.providerName})
                             </option>
                           ))}
                         </optgroup>
@@ -1819,12 +1951,26 @@ export const PromptStudioView: React.FC = () => {
                   <select
                     value={newVersionModel}
                     onChange={(e) => setNewVersionModel(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 focus:border-indigo-500 focus:outline-none bg-white cursor-pointer"
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 focus:border-indigo-500 focus:outline-none bg-white cursor-pointer text-xs font-semibold"
                   >
-                    <optgroup label="🟢 Live Models (Verified Active Execution)">
+                    <optgroup label="🟢 Live Models (Verified Ready)">
                       {models.filter((m) => m.isLive).map((m) => (
                         <option key={m.id} value={m.id}>
-                          {m.name} ({m.isLocal ? 'Local Ollama Cluster' : 'Google Gemini Cloud API'})
+                          {m.name} ({m.isLocal ? 'Local Ollama • 0-Cost' : `${m.providerName} • Live`})
+                        </option>
+                      ))}
+                    </optgroup>
+                    <optgroup label="🖥️ Local Ollama Cluster">
+                      {models.filter((m) => m.isLocal && !m.isLive).map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.name} (Local Ollama)
+                        </option>
+                      ))}
+                    </optgroup>
+                    <optgroup label="☁️ Cloud Frontier Models">
+                      {models.filter((m) => !m.isLocal && !m.isLive).map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.name} ({m.providerName})
                         </option>
                       ))}
                     </optgroup>

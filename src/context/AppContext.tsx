@@ -116,7 +116,7 @@ interface AppContextType {
   deleteApiKey: (keyId: string) => void;
   
   // Credits & Subscriptions
-  deductCredits: (amount: number, description: string, modelId?: string) => boolean;
+  deductCredits: (amount: number, description: string, modelId?: string, persistToBackend?: boolean) => boolean;
   grantCredits: (amount: number, description: string, auditReason?: string) => void;
   purchaseCreditPack: (amount: number, priceUsd: number) => void;
   upgradeSubscription: (planId: 'free' | 'plus' | 'pro' | 'enterprise') => void;

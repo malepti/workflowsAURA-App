@@ -882,7 +882,7 @@ export const WorkflowBuilderView: React.FC = () => {
               <button
                 onClick={() => setViewMode('embedded_langflow')}
                 className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                  viewMode === 'embedded_langflow'
+                  (viewMode as string) === 'embedded_langflow'
                     ? 'bg-indigo-600 text-white shadow-sm'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
