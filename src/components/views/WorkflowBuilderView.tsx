@@ -174,7 +174,7 @@ export const WorkflowBuilderView: React.FC = () => {
       const res = await fetch(`${getApiBase()}/api/v1/langflow/health`);
       if (res.ok) {
         const data = await res.json();
-        setLangflowOnline(data.status === 'online');
+        setLangflowOnline(data.status === 'online' || data.status === 'ready_proxy');
       } else {
         setLangflowOnline(false);
       }

@@ -36,14 +36,18 @@ async def check_langflow_health():
     """
     try:
         async with httpx.AsyncClient(timeout=3.0) as client:
-            res = await client.get(f"{LANGFLOW_SERVICE_URL}/health")
-            if res.status_code == 200:
-                return {
-                    "status": "online",
-                    "serverUrl": LANGFLOW_SERVICE_URL,
-                    "service": "AuraAI Workflows Microservice Server",
-                    "port": 7860
-                }
+            for endpoint in ["/health_check", "/api/v1/flows", "/health"]:
+                try:
+                    res = await client.get(f"{LANGFLOW_SERVICE_URL}{endpoint}")
+                    if res.status_code in [200, 307, 308]:
+                        return {
+                            "status": "online",
+                            "serverUrl": LANGFLOW_SERVICE_URL,
+                            "service": "AuraAI Workflows Microservice Server",
+                            "port": 7860
+                        }
+                except Exception:
+                    continue
     except Exception:
         pass
     
