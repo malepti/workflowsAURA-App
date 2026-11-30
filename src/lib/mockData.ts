@@ -635,7 +635,7 @@ Would you like to explore setting up an Ollama local cluster or testing BYOK key
     title: 'Ollama Local Model Setup',
     createdAt: '2026-10-02 18:10',
     updatedAt: '2026-10-02 18:35',
-    modelId: 'qwen-2-5-coder-32b',
+    modelId: 'qwen2.5-coder:3b',
     executionMode: 'platform_managed',
     category: 'yesterday',
     messages: [
@@ -660,7 +660,7 @@ Would you like to explore setting up an Ollama local cluster or testing BYOK key
         tokensUsed: { prompt: 75, completion: 160, total: 235 },
         diagnosis: {
           providerOrigin: 'Self-Hosted AuraAI Cluster (Node 01 • NVLink GPU Cluster)',
-          modelId: 'qwen-2-5-coder-32b',
+          modelId: 'qwen2.5-coder:3b',
           modelName: 'Aura Ai (Local Engine)',
           agentHelper: 'AuraAI Code Synthesis & Sandbox Agent v3.1',
           executionMode: 'platform_managed',

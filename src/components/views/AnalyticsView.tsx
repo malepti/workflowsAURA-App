@@ -27,8 +27,37 @@ export const AnalyticsView: React.FC = () => {
 
     const formatModelName = (id: string): string => {
       if (!id) return 'Unknown Model';
-      const found = models.find((m) => m.id === id || m.id.toLowerCase() === id.toLowerCase() || m.name.toLowerCase() === id.toLowerCase());
-      return found ? found.name : id;
+      const clean = id.trim();
+      const lower = clean.toLowerCase();
+
+      // Normalize all variations of Qwen / local Aura engine to 'Aura Ai'
+      if (
+        lower.includes('qwen') ||
+        lower === 'auraai' ||
+        lower === 'aura-ai' ||
+        lower === 'aura ai' ||
+        lower.startsWith('aura ai') ||
+        lower.startsWith('aura-ai')
+      ) {
+        return 'Aura Ai';
+      }
+
+      // Check models catalog
+      const found = models.find(
+        (m) =>
+          m.id.toLowerCase() === lower ||
+          m.name.toLowerCase() === lower ||
+          m.id.toLowerCase().replace(/[-_:]/g, '') === lower.replace(/[-_:]/g, '')
+      );
+      if (found) return found.name;
+
+      if (lower.includes('gemini')) return 'Gemini 2.5 Flash';
+      if (lower.includes('gpt-4')) return 'GPT-4o';
+      if (lower.includes('claude')) return 'Claude 3.5 Sonnet';
+      if (lower.includes('llama')) return 'Llama 3.3 70B';
+      if (lower.includes('deepseek')) return 'DeepSeek R1';
+
+      return clean;
     };
 
     // 1. Process UI Conversations

@@ -179,7 +179,7 @@ client = openai.OpenAI(
 )
 
 response = client.chat.completions.create(
-    model="qwen2.5-coder:32b", # Local Ollama Model
+    model="aura-ai", # Aura Ai Local Model
     messages=[
         {"role": "system", "content": "You are an AI coding assistant."},
         {"role": "user", "content": "Write a fast Python binary search implementation."}
@@ -192,7 +192,7 @@ for chunk in response:
 
     node: `import OpenAI from 'openai';
 
-// Connect external Node.js app to AuraAI Platform Local Ollama Model
+// Connect external Node.js app to AuraAI Platform Local Model
 const openai = new OpenAI({
   baseURL: '${baseUrl}',
   apiKey: '${developerKeys[0]?.keyMasked || 'sk-aura-your-developer-key'}',
@@ -201,7 +201,7 @@ const openai = new OpenAI({
 async function main() {
   const completion = await openai.chat.completions.create({
     messages: [{ role: 'user', content: 'Hello from cross-platform Node.js!' }],
-    model: 'qwen2.5-coder:32b',
+    model: 'aura-ai',
   });
 
   console.log(completion.choices[0].message.content);
@@ -213,17 +213,17 @@ main();`,
   -H "Content-Type: application/json" \\
   -H "Authorization: Bearer ${developerKeys[0]?.keyMasked || 'sk-aura-your-developer-key'}" \\
   -d '{
-    "model": "qwen2.5-coder:32b",
+    "model": "aura-ai",
     "messages": [{"role": "user", "content": "Hello cross-platform local model!"}]
   }'`,
 
     langchain: `from langchain_openai import ChatOpenAI
 
-# Connect LangChain agents to Local Ollama via AuraAI Developer Key
+# Connect LangChain agents to Local Aura Ai via AuraAI Developer Key
 llm = ChatOpenAI(
     openai_api_base="${baseUrl}",
     openai_api_key="${developerKeys[0]?.keyMasked || 'sk-aura-your-developer-key'}",
-    model_name="qwen2.5-coder:32b"
+    model_name="aura-ai"
 )
 
 response = llm.invoke("Explain microservices architecture in 3 bullet points")
@@ -344,7 +344,7 @@ print(response.content)`
                   </span>
                 </h3>
                 <p className="text-xs text-gray-300 mt-1 leading-relaxed">
-                  Use your developer keys (<code className="text-indigo-300 bg-indigo-950/80 px-1.5 py-0.5 rounded border border-indigo-800">sk-aura-...</code>) to connect external tools (VSCode, LangChain, Cursor, Python scripts) directly to our local Ollama model (<code className="text-indigo-300">qwen2.5-coder:32b</code>). Every request automatically monitors token usage and updates key activity logs.
+                  Use your developer keys (<code className="text-indigo-300 bg-indigo-950/80 px-1.5 py-0.5 rounded border border-indigo-800">sk-aura-...</code>) to connect external tools (VSCode, LangChain, Cursor, Python scripts) directly to our local Aura Ai model (<code className="text-indigo-300">aura-ai</code>). Every request automatically monitors token usage and updates key activity logs.
                 </p>
               </div>
               <button
