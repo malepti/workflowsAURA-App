@@ -2,23 +2,24 @@ import React, { useState } from 'react';
 import {
   Compass,
   Search,
-  Filter,
   Check,
   Server,
-  Zap,
-  Cpu,
-  Eye,
   Code2,
   Brain,
   Globe,
   Radio,
-  Sliders,
-  CheckCircle2,
   Lock,
-  Key
+  Key,
+  Eye
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { AIModel } from '../../types';
+import {
+  AnimatedTabs,
+  StaggerList,
+  StaggerItem,
+  StatusPulse
+} from '../ui/MotionPrimitives';
 
 export const ExploreModelsView: React.FC = () => {
   const {
@@ -26,7 +27,6 @@ export const ExploreModelsView: React.FC = () => {
     models,
     selectedModel,
     setSelectedModel,
-    executionMode,
     setExecutionMode,
     setCurrentView,
     addToast
@@ -73,248 +73,232 @@ export const ExploreModelsView: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto bg-[#F8FAFF] p-4 sm:p-6 lg:p-8 space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-indigo-600 font-semibold text-xs mb-1">
-            <Compass className="h-4 w-4" />
-            <span>MODEL REGISTRY & CAPABILITIES</span>
+    <div className="flex-1 overflow-y-auto bg-[#F8FAFF] p-4 sm:p-6 lg:p-8 dark:bg-[#0B1120]">
+      <div className="mx-auto max-w-6xl space-y-6">
+        {/* Clean Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2 text-indigo-600 font-semibold text-xs mb-1 dark:text-indigo-400">
+              <Compass className="h-4 w-4" />
+              <span>Model Registry</span>
+            </div>
+            <h1 className="text-2xl font-bold tracking-tight text-[#172554] dark:text-white">
+              Explore AI Models
+            </h1>
+            <p className="text-xs text-slate-500 mt-0.5 dark:text-slate-400">
+              Compare cloud LLMs and private local Ollama models, then activate one for your workspace.
+            </p>
           </div>
-          <h1 className="text-2xl font-bold text-[#172554]">Explore AI Models</h1>
-          <p className="text-xs text-slate-500">
-            Browse state-of-the-art cloud LLMs and private admin-managed Ollama inference models.
+
+          <div className="flex items-center gap-2.5 rounded-2xl border border-[#E2E8F0] bg-white px-3 py-2 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+            <StatusPulse status="online" size="sm" />
+            <span className="text-xs text-slate-500 dark:text-slate-400">Active:</span>
+            <span className="font-bold text-xs text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg dark:bg-indigo-500/15 dark:text-indigo-300">
+              {selectedModel.name}
+            </span>
+            <button
+              onClick={() => setCurrentView('chat')}
+              className="studio-btn-primary py-1.5 px-3"
+            >
+              Chat Now
+            </button>
+          </div>
+        </div>
+
+        {/* Scope Bar */}
+        <div className="studio-card flex flex-wrap items-center justify-between gap-3 p-3">
+          <AnimatedTabs
+            layoutId="explore-scope"
+            tabs={[
+              {
+                id: 'live_only',
+                label: 'Live & Ready',
+                badge: liveModelsCount,
+                icon: <StatusPulse status="online" size="sm" />
+              },
+              {
+                id: 'all',
+                label: 'Full Catalog',
+                badge: models.length
+              }
+            ]}
+            activeTab={filterScope}
+            onChange={(id) => setFilterScope(id as 'live_only' | 'all')}
+          />
+
+          <p className="text-[11px] text-slate-500 px-2 dark:text-slate-400">
+            {filterScope === 'live_only'
+              ? 'Showing models connected to live API keys or local Ollama.'
+              : 'Showing full catalog. Models without a live key require BYOK setup.'}
           </p>
         </div>
 
-        {/* Current Active Model pill */}
-        <div className="flex items-center gap-2 rounded-2xl border border-indigo-200 bg-white p-2.5 shadow-2xs">
-          <span className="text-xs text-slate-500">Active Model:</span>
-          <span className="font-bold text-xs text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg">
-            {selectedModel.name}
-          </span>
-          <button
-            onClick={() => setCurrentView('chat')}
-            className="rounded-lg bg-indigo-600 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-700 transition-colors"
-          >
-            Chat Now
-          </button>
-        </div>
-      </div>
+        {/* Search & Category Filters */}
+        <div className="flex flex-col md:flex-row items-stretch md:items-center gap-3">
+          <div className="relative flex-1">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search by model name, provider, or capability..."
+              className="studio-input w-full py-2 pl-10 pr-4 text-xs"
+            />
+          </div>
 
-      {/* Live Models vs Full Catalog Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-slate-200 shadow-2xs">
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setFilterScope('live_only')}
-            className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all cursor-pointer ${
-              filterScope === 'live_only'
-                ? 'bg-emerald-600 text-white shadow-sm'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-            }`}
-          >
-            <span className="h-2 w-2 rounded-full bg-emerald-300 animate-pulse" />
-            <span>Live & Ready Models ({liveModelsCount})</span>
-          </button>
-
-          <button
-            onClick={() => setFilterScope('all')}
-            className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all cursor-pointer ${
-              filterScope === 'all'
-                ? 'bg-indigo-600 text-white shadow-sm'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-            }`}
-          >
-            <span>Full Provider Catalog ({models.length})</span>
-          </button>
+          <div className="overflow-x-auto pb-1 md:pb-0">
+            <AnimatedTabs
+              layoutId="explore-type"
+              size="sm"
+              tabs={[
+                { id: 'all', label: 'All' },
+                { id: 'local', label: 'Ollama Local' },
+                { id: 'cloud', label: 'Cloud' },
+                { id: 'coding', label: 'Code' },
+                { id: 'reasoning', label: 'Reasoning' }
+              ]}
+              activeTab={filterType}
+              onChange={(id) => setFilterType(id as any)}
+            />
+          </div>
         </div>
 
-        <div className="text-[11px] text-slate-500 flex items-center gap-2">
-          {filterScope === 'live_only' ? (
-            <span className="text-emerald-700 font-medium bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg">
-              Showing only models with verified live API or local offline clusters. Zero simulations.
-            </span>
-          ) : (
-            <span className="text-slate-600 bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-lg">
-              Showing all catalog models. Models marked with 🔑 require an API key in BYOK settings.
-            </span>
-          )}
-        </div>
-      </div>
+        {/* Models Grid */}
+        <StaggerList className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {filteredModels.map((model) => {
+            const isSelected = selectedModel.id === model.id;
+            const isUserPlanAllowed = model.allowedPlans.includes(user.plan);
 
-      {/* Search and Filters */}
-      <div className="flex flex-col sm:flex-row items-center gap-3">
-        <div className="relative flex-1 w-full">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by model name, provider, or capability (e.g. Llama, Vision, Reasoning)..."
-            className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-10 pr-4 text-xs text-slate-800 placeholder-slate-400 focus:border-indigo-400 focus:outline-none focus:ring-3 focus:ring-indigo-100"
-          />
-        </div>
+            return (
+              <StaggerItem key={model.id}>
+                <div
+                  className={`studio-card studio-card-hover h-full p-5 flex flex-col justify-between ${
+                    isSelected
+                      ? 'border-indigo-500 ring-2 ring-indigo-500/20 dark:border-indigo-400 dark:ring-indigo-400/25'
+                      : ''
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center gap-2">
+                        <StatusPulse status={model.isOnline ? 'online' : 'offline'} size="sm" />
+                        <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                          {model.providerName}
+                        </span>
+                      </div>
 
-        <div className="flex items-center gap-1.5 w-full sm:w-auto overflow-x-auto pb-1">
-          {[
-            { id: 'all', label: 'All Models' },
-            { id: 'local', label: 'Ollama Local' },
-            { id: 'cloud', label: 'Cloud Providers' },
-            { id: 'coding', label: 'Code Optimized' },
-            { id: 'reasoning', label: 'Reasoning & Math' }
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setFilterType(tab.id as any)}
-              className={`rounded-xl px-3 py-2 text-xs font-semibold whitespace-nowrap transition-all ${
-                filterType === tab.id
-                  ? 'bg-indigo-600 text-white shadow-2xs'
-                  : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-      </div>
+                      <div className="flex items-center gap-1.5">
+                        {model.badge && (
+                          <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
+                            {model.badge}
+                          </span>
+                        )}
+                        {model.isLocal ? (
+                          <span className="flex items-center gap-1 rounded-md bg-purple-50 px-1.5 py-0.5 text-[10px] font-semibold text-purple-700 dark:bg-purple-500/15 dark:text-purple-300">
+                            <Server className="h-3 w-3" /> Local
+                          </span>
+                        ) : (
+                          <span className="flex items-center gap-1 rounded-md bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
+                            <Radio className="h-3 w-3" /> Cloud
+                          </span>
+                        )}
+                      </div>
+                    </div>
 
-      {/* Models Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {filteredModels.map((model) => {
-          const isSelected = selectedModel.id === model.id;
-          const isUserPlanAllowed = model.allowedPlans.includes(user.plan);
+                    <h3 className="text-base font-bold text-[#172554] mb-1 dark:text-white">{model.name}</h3>
+                    <p className="text-xs text-slate-500 leading-relaxed mb-4 min-h-[36px] dark:text-slate-400">
+                      {model.description}
+                    </p>
 
-          return (
-            <div
-              key={model.id}
-              className={`rounded-2xl border p-5 transition-all flex flex-col justify-between ${
-                isSelected
-                  ? 'border-indigo-500 bg-white ring-2 ring-indigo-500/20 shadow-md'
-                  : 'border-slate-200 bg-white shadow-2xs hover:border-slate-300 hover:shadow-xs'
-              }`}
-            >
-              <div>
-                {/* Provider & Status Bar */}
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`h-2.5 w-2.5 rounded-full ${
-                        model.isOnline ? 'bg-emerald-500' : 'bg-slate-400'
-                      }`}
-                    />
-                    <span className="text-xs font-bold text-slate-600">{model.providerName}</span>
+                    <div className="grid grid-cols-2 gap-2 mb-4 text-xs">
+                      <div className="studio-surface p-2.5">
+                        <span className="text-[10px] text-slate-400 block dark:text-slate-500">Context</span>
+                        <span className="text-slate-800 font-semibold tabular-nums dark:text-slate-200">
+                          {model.contextWindow}
+                        </span>
+                      </div>
+                      <div className="studio-surface p-2.5">
+                        <span className="text-[10px] text-slate-400 block dark:text-slate-500">Latency</span>
+                        <span className="text-slate-800 font-semibold tabular-nums dark:text-slate-200">
+                          ~{model.latencyMs}ms
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5 mb-4">
+                      {model.capabilities.code && (
+                        <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+                          <Code2 className="h-3 w-3" /> Code
+                        </span>
+                      )}
+                      {model.capabilities.reasoning && (
+                        <span className="inline-flex items-center gap-1 rounded-md bg-purple-50 px-2 py-0.5 text-[10px] font-medium text-purple-700 dark:bg-purple-500/15 dark:text-purple-300">
+                          <Brain className="h-3 w-3" /> Reasoning
+                        </span>
+                      )}
+                      {model.capabilities.vision && (
+                        <span className="inline-flex items-center gap-1 rounded-md bg-pink-50 px-2 py-0.5 text-[10px] font-medium text-pink-700 dark:bg-pink-500/15 dark:text-pink-300">
+                          <Eye className="h-3 w-3" /> Vision
+                        </span>
+                      )}
+                      {model.capabilities.webSearch && (
+                        <span className="inline-flex items-center gap-1 rounded-md bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
+                          <Globe className="h-3 w-3" /> Web
+                        </span>
+                      )}
+                    </div>
                   </div>
 
-                  <div className="flex items-center gap-1.5">
-                    {model.badge && (
-                      <span className="rounded bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700 border border-indigo-100">
-                        {model.badge}
+                  <div className="border-t border-slate-100 pt-3 flex items-center justify-between dark:border-slate-800">
+                    <div>
+                      <span className="text-[10px] text-slate-400 block dark:text-slate-500">Platform Cost</span>
+                      <span className="text-xs font-bold text-[#172554] tabular-nums dark:text-slate-200">
+                        {model.creditsPerRequest} credits / req
                       </span>
-                    )}
-                    {model.isLocal ? (
-                      <span className="flex items-center gap-1 rounded bg-purple-50 px-1.5 py-0.5 text-[10px] font-semibold text-purple-700">
-                        <Server className="h-3 w-3" /> Local
-                      </span>
+                    </div>
+
+                    {!model.isLive ? (
+                      <button
+                        onClick={() => {
+                          addToast(`Configure your API key to activate ${model.name}.`, 'info');
+                          setCurrentView('api-keys');
+                        }}
+                        className="studio-btn-secondary py-1.5 px-3"
+                      >
+                        <Key className="h-3 w-3 text-indigo-500" />
+                        <span>Connect Key</span>
+                      </button>
+                    ) : isUserPlanAllowed ? (
+                      <button
+                        onClick={() => handleSelectModel(model)}
+                        className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all active:scale-95 cursor-pointer ${
+                          isSelected
+                            ? 'bg-emerald-600 text-white shadow-sm flex items-center gap-1 dark:bg-emerald-500'
+                            : 'studio-btn-primary py-1.5 px-3.5'
+                        }`}
+                      >
+                        {isSelected ? (
+                          <>
+                            <Check className="h-3.5 w-3.5" /> Selected
+                          </>
+                        ) : (
+                          'Select Model'
+                        )}
+                      </button>
                     ) : (
-                      <span className="flex items-center gap-1 rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700">
-                        <Radio className="h-3 w-3" /> Cloud
-                      </span>
+                      <button
+                        onClick={() => setCurrentView('subscription')}
+                        className="flex items-center gap-1 rounded-xl bg-amber-50 border border-amber-200 px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100 transition-colors dark:bg-amber-500/15 dark:border-amber-500/30 dark:text-amber-300"
+                      >
+                        <Lock className="h-3 w-3" /> Upgrade
+                      </button>
                     )}
                   </div>
                 </div>
-
-                {/* Model Title & Description */}
-                <h3 className="text-base font-bold text-slate-900 mb-1">{model.name}</h3>
-                <p className="text-xs text-slate-500 leading-relaxed mb-4 min-h-[36px]">
-                  {model.description}
-                </p>
-
-                {/* Specs Pill List */}
-                <div className="grid grid-cols-2 gap-2 mb-4 text-xs font-medium">
-                  <div className="rounded-xl bg-slate-50 p-2 border border-slate-100">
-                    <span className="text-[10px] text-slate-400 block font-normal">Context Window</span>
-                    <span className="text-slate-800 font-semibold">{model.contextWindow}</span>
-                  </div>
-                  <div className="rounded-xl bg-slate-50 p-2 border border-slate-100">
-                    <span className="text-[10px] text-slate-400 block font-normal">Avg Latency</span>
-                    <span className="text-slate-800 font-semibold">~{model.latencyMs}ms</span>
-                  </div>
-                </div>
-
-                {/* Capabilities tags */}
-                <div className="flex flex-wrap gap-1.5 mb-4">
-                  {model.capabilities.code && (
-                    <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700 border border-emerald-100">
-                      <Code2 className="h-3 w-3" /> Code
-                    </span>
-                  )}
-                  {model.capabilities.reasoning && (
-                    <span className="inline-flex items-center gap-1 rounded-md bg-purple-50 px-2 py-0.5 text-[10px] font-medium text-purple-700 border border-purple-100">
-                      <Brain className="h-3 w-3" /> Reasoning
-                    </span>
-                  )}
-                  {model.capabilities.vision && (
-                    <span className="inline-flex items-center gap-1 rounded-md bg-pink-50 px-2 py-0.5 text-[10px] font-medium text-pink-700 border border-pink-100">
-                      <Eye className="h-3 w-3" /> Vision
-                    </span>
-                  )}
-                  {model.capabilities.webSearch && (
-                    <span className="inline-flex items-center gap-1 rounded-md bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-700 border border-blue-100">
-                      <Globe className="h-3 w-3" /> Web
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              {/* Pricing & Selection Footer */}
-              <div className="border-t border-slate-100 pt-3 flex items-center justify-between">
-                <div>
-                  <span className="text-[10px] text-slate-400 block">Platform Cost</span>
-                  <span className="text-xs font-extrabold text-slate-900">
-                    {model.creditsPerRequest} credits / req
-                  </span>
-                </div>
-
-                {!model.isLive ? (
-                  <button
-                    onClick={() => {
-                      addToast(`Configure your API key to activate ${model.name}.`, 'info');
-                      setCurrentView('api-keys');
-                    }}
-                    className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 transition-colors cursor-pointer"
-                  >
-                    <Key className="h-3 w-3 text-indigo-500" />
-                    <span>Connect Key</span>
-                  </button>
-                ) : isUserPlanAllowed ? (
-                  <button
-                    onClick={() => handleSelectModel(model)}
-                    className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
-                      isSelected
-                        ? 'bg-emerald-600 text-white shadow-2xs flex items-center gap-1'
-                        : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-2xs'
-                    }`}
-                  >
-                    {isSelected ? (
-                      <>
-                        <Check className="h-3.5 w-3.5" /> Selected
-                      </>
-                    ) : (
-                      'Select Model'
-                    )}
-                  </button>
-                ) : (
-                  <button
-                    onClick={() => setCurrentView('subscription')}
-                    className="flex items-center gap-1 rounded-xl bg-amber-50 border border-amber-200 px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100 transition-colors"
-                  >
-                    <Lock className="h-3 w-3" /> Upgrade
-                  </button>
-                )}
-              </div>
-            </div>
-          );
-        })}
+              </StaggerItem>
+            );
+          })}
+        </StaggerList>
       </div>
     </div>
   );

@@ -43,6 +43,47 @@ import { useApp } from '../../context/AppContext';
 import { Message, MessageAttachment, MessageDiagnosis } from '../../types';
 import { DiagnosisModal } from '../modals/DiagnosisModal';
 import { HITLQuestionCard } from '../chat/HITLQuestionCard';
+import { motion, AnimatePresence } from 'motion/react';
+import { springTransition, StatusPulse } from '../ui/MotionPrimitives';
+const ChatGeneratedImage: React.FC<{ imageDef: any }> = ({ imageDef }) => {
+  if (!imageDef?.imageUrl) return null;
+  const filename = `auraai-image-${Date.now()}.png`;
+  return (
+    <div className="my-3 rounded-2xl border border-indigo-200/90 bg-white p-3.5 shadow-sm space-y-2.5 dark:border-indigo-500/30 dark:bg-slate-900">
+      <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
+        <div className="flex items-center gap-2">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400">
+            <Sparkles className="h-4 w-4" />
+          </div>
+          <div>
+            <h4 className="text-xs font-bold text-slate-900 dark:text-white">Generated Image</h4>
+            <span className="text-[10px] text-slate-400 dark:text-slate-500 font-mono">
+              {imageDef.provider || 'image'} • {imageDef.model || 'default'}
+            </span>
+          </div>
+        </div>
+        <a
+          href={imageDef.imageUrl}
+          download={filename}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100 transition-colors dark:bg-indigo-500/15 dark:text-indigo-300"
+        >
+          <Download className="h-3 w-3" />
+          <span>Download</span>
+        </a>
+      </div>
+      <div className="overflow-hidden rounded-xl border border-slate-200/70 bg-slate-100 dark:border-slate-800 dark:bg-slate-950">
+        <img
+          src={imageDef.imageUrl}
+          alt={imageDef.prompt || 'AI Generated Image'}
+          className="w-full max-h-[480px] object-contain mx-auto"
+        />
+      </div>
+    </div>
+  );
+};
+
 const ChatInteractiveChart: React.FC<{ chartDef: any; rawCode: string }> = ({ chartDef }) => {
   const [chartType, setChartType] = useState<'bar' | 'line' | 'area' | 'pie'>(
     chartDef.type || 'bar'
@@ -71,23 +112,23 @@ const ChatInteractiveChart: React.FC<{ chartDef: any; rawCode: string }> = ({ ch
   };
 
   return (
-    <div className="my-3 rounded-2xl border border-indigo-200/90 bg-white p-4 shadow-sm space-y-3">
+    <div className="my-3 rounded-2xl border border-indigo-200/90 bg-white p-4 shadow-sm space-y-3 dark:border-indigo-500/30 dark:bg-slate-900">
       {/* Header Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100 dark:border-slate-800">
         <div className="flex items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400">
             <BarChart3 className="h-4 w-4" />
           </div>
           <div>
-            <h4 className="text-xs font-bold text-slate-900">{title}</h4>
-            <span className="text-[10px] text-slate-400">
+            <h4 className="text-xs font-bold text-slate-900 dark:text-white">{title}</h4>
+            <span className="text-[10px] text-slate-400 dark:text-slate-500">
               {data.length} data points • Generated via \chart
             </span>
           </div>
         </div>
 
         {/* View Switchers */}
-        <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg text-[10px]">
+        <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg text-[10px] dark:bg-slate-800">
           {(['bar', 'line', 'area', 'pie'] as const).map((t) => (
             <button
               key={t}
@@ -95,8 +136,8 @@ const ChatInteractiveChart: React.FC<{ chartDef: any; rawCode: string }> = ({ ch
               onClick={() => setChartType(t)}
               className={`px-2 py-0.5 rounded-md font-medium capitalize transition-all ${
                 chartType === t
-                  ? 'bg-white text-indigo-700 shadow-2xs font-semibold'
-                  : 'text-slate-500 hover:text-slate-800'
+                  ? 'bg-white text-indigo-700 shadow-2xs font-semibold dark:bg-slate-700 dark:text-indigo-300'
+                  : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
               }`}
             >
               {t}
@@ -106,7 +147,7 @@ const ChatInteractiveChart: React.FC<{ chartDef: any; rawCode: string }> = ({ ch
             type="button"
             onClick={() => setShowJson(!showJson)}
             className={`px-1.5 py-0.5 rounded-md font-medium transition-all ${
-              showJson ? 'bg-indigo-600 text-white' : 'text-slate-500 hover:text-slate-800'
+              showJson ? 'bg-indigo-600 text-white' : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
             }`}
             title="Inspect Data JSON"
           >
@@ -115,7 +156,7 @@ const ChatInteractiveChart: React.FC<{ chartDef: any; rawCode: string }> = ({ ch
           <button
             type="button"
             onClick={handleCopyData}
-            className="p-1 text-slate-400 hover:text-slate-700 transition-colors"
+            className="p-1 text-slate-400 hover:text-slate-700 transition-colors dark:hover:text-slate-200"
             title="Copy JSON data"
           >
             {copied ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
@@ -364,7 +405,12 @@ export const ChatView: React.FC = () => {
     const matchingCmd = ALL_SLASH_COMMANDS.find((cmd) => text.toLowerCase().startsWith(cmd.command.toLowerCase()));
     if (matchingCmd) {
       const userPromptAfterCmd = text.substring(matchingCmd.command.length).trim();
-      text = `[Slash Command: ${matchingCmd.command} (${matchingCmd.name})]\n${matchingCmd.instruction}\n\nUser Query: ${userPromptAfterCmd || matchingCmd.description}`;
+      const cmdLower = matchingCmd.command.toLowerCase();
+      if (cmdLower === '/image' || cmdLower === '\\image') {
+        text = `/image ${userPromptAfterCmd}`.trim();
+      } else {
+        text = `[Slash Command: ${matchingCmd.command} (${matchingCmd.name})]\n${matchingCmd.instruction}\n\nUser Query: ${userPromptAfterCmd || matchingCmd.description}`;
+      }
     }
 
     const currentAttachments = [...attachments];
@@ -446,7 +492,7 @@ export const ChatView: React.FC = () => {
               
               if (isInline) {
                 return (
-                  <code {...rest} className="bg-slate-100 px-1.5 py-0.5 rounded text-indigo-700 font-mono text-[12px]">
+                  <code {...rest} className="bg-slate-100 px-1.5 py-0.5 rounded text-indigo-700 font-mono text-[12px] dark:bg-slate-800 dark:text-indigo-300">
                     {children}
                   </code>
                 );
@@ -456,6 +502,18 @@ export const ChatView: React.FC = () => {
               const codeBody = String(children).replace(/\n$/, '');
 
               if (language === 'hitl_question') {
+                return null;
+              }
+
+              if (language === 'json_image') {
+                try {
+                  const imageDef = JSON.parse(codeBody);
+                  if (imageDef && imageDef.imageUrl) {
+                    return <ChatGeneratedImage imageDef={imageDef} />;
+                  }
+                } catch {
+                  // Fallback: ignore malformed image block
+                }
                 return null;
               }
 
@@ -523,40 +581,40 @@ export const ChatView: React.FC = () => {
               );
             },
             p({ children }) {
-              return <p className="mb-3 leading-relaxed text-slate-700 last:mb-0">{children}</p>;
+              return <p className="mb-3 leading-relaxed text-slate-700 last:mb-0 dark:text-slate-200">{children}</p>;
             },
             h3({ children }) {
-              return <h3 className="text-base font-bold text-slate-900 mt-4 mb-2">{children}</h3>;
+              return <h3 className="text-base font-bold text-slate-900 mt-4 mb-2 dark:text-white">{children}</h3>;
             },
             h2({ children }) {
-              return <h2 className="text-lg font-bold text-slate-900 mt-5 mb-2 border-b border-slate-100 pb-1">{children}</h2>;
+              return <h2 className="text-lg font-bold text-slate-900 mt-5 mb-2 border-b border-slate-100 pb-1 dark:text-white dark:border-slate-800">{children}</h2>;
             },
             ul({ children }) {
-              return <ul className="list-disc pl-5 mb-3 space-y-1.5 text-slate-700">{children}</ul>;
+              return <ul className="list-disc pl-5 mb-3 space-y-1.5 text-slate-700 dark:text-slate-200">{children}</ul>;
             },
             ol({ children }) {
-              return <ol className="list-decimal pl-5 mb-3 space-y-1.5 text-slate-700">{children}</ol>;
+              return <ol className="list-decimal pl-5 mb-3 space-y-1.5 text-slate-700 dark:text-slate-200">{children}</ol>;
             },
             li({ children }) {
               return <li className="pl-1">{children}</li>;
             },
             strong({ children }) {
-              return <strong className="font-bold text-slate-900">{children}</strong>;
+              return <strong className="font-bold text-slate-900 dark:text-white">{children}</strong>;
             },
             a({ children, href }) {
-              return <a href={href} target="_blank" rel="noreferrer" className="text-indigo-600 hover:underline">{children}</a>;
+              return <a href={href} target="_blank" rel="noreferrer" className="text-indigo-600 hover:underline dark:text-indigo-400">{children}</a>;
             },
             table({ children }) {
-              return <div className="overflow-x-auto mb-4 border border-slate-200 rounded-lg"><table className="w-full text-sm text-left text-slate-600">{children}</table></div>;
+              return <div className="overflow-x-auto mb-4 border border-slate-200 rounded-lg dark:border-slate-800"><table className="w-full text-sm text-left text-slate-600 dark:text-slate-300">{children}</table></div>;
             },
             thead({ children }) {
-              return <thead className="text-xs text-slate-700 uppercase bg-slate-50 border-b border-slate-200">{children}</thead>;
+              return <thead className="text-xs text-slate-700 uppercase bg-slate-50 border-b border-slate-200 dark:bg-slate-800/80 dark:text-slate-300 dark:border-slate-700">{children}</thead>;
             },
             th({ children }) {
-              return <th className="px-4 py-2.5 font-semibold text-slate-800">{children}</th>;
+              return <th className="px-4 py-2.5 font-semibold text-slate-800 dark:text-slate-200">{children}</th>;
             },
             td({ children }) {
-              return <td className="px-4 py-2.5 border-b border-slate-100 last:border-0">{children}</td>;
+              return <td className="px-4 py-2.5 border-b border-slate-100 last:border-0 dark:border-slate-800">{children}</td>;
             }
           }}
         >
@@ -567,31 +625,30 @@ export const ChatView: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-1 flex-col h-[calc(100vh-4rem)] bg-[#F8FAFF]">
+    <div className="flex flex-1 flex-col h-[calc(100vh-3.75rem)] bg-[#F8FAFF] dark:bg-[#0B1120] transition-colors duration-200">
       {/* Top Workspace Header */}
-      <div className="flex items-center justify-between border-b border-[#E2E8F0] bg-white px-4 sm:px-6 py-3 shadow-2xs">
+      <div className="flex items-center justify-between border-b border-[#E2E8F0] bg-white/95 backdrop-blur-md px-4 sm:px-6 py-3 dark:border-slate-800/80 dark:bg-slate-950/90">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-100">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-400 dark:border-indigo-500/25">
             <Sparkles className="h-4 w-4" />
           </div>
           <div className="min-w-0">
-            <h2 className="text-sm font-bold text-slate-900 truncate">
+            <h2 className="text-sm font-bold text-[#172554] truncate dark:text-white">
               {activeConversation ? activeConversation.title : 'New Workspace Chat'}
             </h2>
-            {/* Small unobtrusive indicator for active model and execution mode matching Section 6 */}
-            <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
-              <span className="font-semibold text-slate-700">{selectedModel.name}</span>
+            <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+              <span className="font-semibold text-slate-700 dark:text-slate-300">{selectedModel.name}</span>
               <span>•</span>
               <span
-                className={`rounded px-1.5 py-0.2 font-medium ${
+                className={`rounded-md px-1.5 py-0.2 font-medium ${
                   executionMode === 'byok'
-                    ? 'bg-blue-50 text-blue-700 border border-blue-200/50'
-                    : 'bg-purple-50 text-purple-700 border border-purple-200/50'
+                    ? 'bg-blue-50 text-blue-700 border border-blue-200/50 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/30'
+                    : 'bg-purple-50 text-purple-700 border border-purple-200/50 dark:bg-purple-500/15 dark:text-purple-300 dark:border-purple-500/30'
                 }`}
               >
                 {executionMode === 'byok'
                   ? 'Your API Key (0 credits)'
-                  : `Platform Credits (${selectedModel.creditsPerRequest} credits / 1M tokens)`}
+                  : `Platform Credits (${selectedModel.creditsPerRequest} credits / req)`}
               </span>
             </div>
           </div>
@@ -601,7 +658,7 @@ export const ChatView: React.FC = () => {
         <div className="flex items-center gap-1.5">
           <button
             onClick={exportAsMarkdown}
-            className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-colors"
+            className="studio-btn-secondary py-1.5 px-2.5"
             title="Export to Markdown"
           >
             <Download className="h-3.5 w-3.5 text-slate-400" />
@@ -610,7 +667,7 @@ export const ChatView: React.FC = () => {
           {activeConversation && (
             <button
               onClick={() => deleteConversation(activeConversation.id)}
-              className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition-colors"
+              className="rounded-xl p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition-colors dark:hover:bg-rose-500/15 dark:hover:text-rose-400"
               title="Delete conversation"
             >
               <Trash2 className="h-4 w-4" />
@@ -658,15 +715,15 @@ export const ChatView: React.FC = () => {
       <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-6 space-y-6">
         {(!activeConversation || activeConversation.messages.length === 0) && (
           <div className="flex flex-col items-center justify-center h-full text-center max-w-md mx-auto py-16 text-slate-400">
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 mb-4 shadow-sm">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 mb-4 shadow-sm dark:bg-indigo-500/15 dark:text-indigo-400">
               <Sparkles className="h-7 w-7" />
             </div>
-            <h3 className="text-base font-bold text-slate-800 mb-1">
+            <h3 className="text-base font-bold text-[#172554] mb-1 dark:text-white">
               Start a Conversation
             </h3>
-            <p className="text-xs text-slate-500 leading-relaxed">
+            <p className="text-xs text-slate-500 leading-relaxed dark:text-slate-400">
               Ask questions, generate scripts, explore system designs, or attach files.
-              Active model: <strong className="text-slate-700">{selectedModel.name}</strong>.
+              Active model: <strong className="text-slate-700 dark:text-slate-200">{selectedModel.name}</strong>.
             </p>
           </div>
         )}
@@ -676,26 +733,29 @@ export const ChatView: React.FC = () => {
           const isEditing = editingMessageId === message.id;
 
           return (
-            <div
+            <motion.div
               key={message.id}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.2 }}
               className={`flex flex-col ${isUser ? 'items-end' : 'items-start'} group`}
             >
               {/* Message Bubble Container */}
               <div
-                className={`relative max-w-3xl rounded-2xl p-4 sm:p-5 shadow-2xs transition-all ${
+                className={`relative max-w-3xl rounded-2xl p-4 sm:p-5 transition-all ${
                   isUser
-                    ? 'bg-gradient-to-r from-indigo-600 to-indigo-700 text-white rounded-br-xs'
-                    : 'bg-white border border-slate-200/80 text-slate-800 rounded-bl-xs'
+                    ? 'bg-indigo-600 text-white rounded-br-sm shadow-sm shadow-indigo-600/20 dark:bg-indigo-500'
+                    : 'bg-white border border-[#E2E8F0] text-slate-800 rounded-bl-sm shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:bg-slate-900 dark:border-slate-800 dark:text-slate-100'
                 }`}
               >
                 {/* Header label for Assistant */}
                 {!isUser && (
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-2 mb-2.5 text-[11px] text-slate-400">
-                    <div className="flex items-center gap-1.5 font-semibold text-slate-700">
-                      <Sparkles className="h-3.5 w-3.5 text-indigo-600" />
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2 mb-2.5 text-[11px] text-slate-400 dark:border-slate-800">
+                    <div className="flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200">
+                      <Sparkles className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
                       <span>{message.modelUsed || selectedModel.name}</span>
                       {message.executionMode && (
-                        <span className="text-[10px] bg-slate-100 px-1 py-0.2 rounded font-normal text-slate-500">
+                        <span className="text-[10px] bg-slate-100 px-1.5 py-0.2 rounded-md font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400">
                           {message.executionMode === 'byok' ? 'BYOK' : 'Platform'}
                         </span>
                       )}
@@ -817,13 +877,12 @@ export const ChatView: React.FC = () => {
 
                 {/* Footer Toolbar for Assistant Response */}
                 {!isUser && (
-                  <div className="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
+                  <div className="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400 dark:border-slate-800">
                     <div className="flex items-center gap-1">
-                      {/* Thumbs up & down feedback matching Section 6 */}
                       <button
                         onClick={() => toggleMessageFeedback(message.id, 'like')}
-                        className={`p-1.5 rounded hover:bg-slate-100 transition-colors ${
-                          message.feedback === 'like' ? 'text-indigo-600 bg-indigo-50' : 'text-slate-400'
+                        className={`p-1.5 rounded-lg hover:bg-slate-100 transition-colors dark:hover:bg-slate-800 ${
+                          message.feedback === 'like' ? 'text-indigo-600 bg-indigo-50 dark:bg-indigo-500/15 dark:text-indigo-400' : 'text-slate-400'
                         }`}
                         title="Good response"
                       >
@@ -831,8 +890,8 @@ export const ChatView: React.FC = () => {
                       </button>
                       <button
                         onClick={() => toggleMessageFeedback(message.id, 'dislike')}
-                        className={`p-1.5 rounded hover:bg-slate-100 transition-colors ${
-                          message.feedback === 'dislike' ? 'text-rose-600 bg-rose-50' : 'text-slate-400'
+                        className={`p-1.5 rounded-lg hover:bg-slate-100 transition-colors dark:hover:bg-slate-800 ${
+                          message.feedback === 'dislike' ? 'text-rose-600 bg-rose-50 dark:bg-rose-500/15 dark:text-rose-400' : 'text-slate-400'
                         }`}
                         title="Poor response"
                       >
@@ -840,7 +899,7 @@ export const ChatView: React.FC = () => {
                       </button>
                       <button
                         onClick={() => handleCopy(message.id, message.content)}
-                        className="p-1.5 rounded hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition-colors"
+                        className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition-colors dark:hover:bg-slate-800 dark:hover:text-slate-200"
                         title="Copy to clipboard"
                       >
                         {copiedId === message.id ? (
@@ -851,7 +910,7 @@ export const ChatView: React.FC = () => {
                       </button>
                       <button
                         onClick={regenerateLastResponse}
-                        className="p-1.5 rounded hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition-colors"
+                        className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition-colors dark:hover:bg-slate-800 dark:hover:text-slate-200"
                         title="Regenerate"
                       >
                         <RotateCcw className="h-3.5 w-3.5" />
@@ -860,16 +919,16 @@ export const ChatView: React.FC = () => {
                       {/* Diagnosis Button with Telemetry Inspector */}
                       <button
                         onClick={() => handleOpenDiagnosis(message)}
-                        className="flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold text-indigo-700 bg-indigo-50/90 hover:bg-indigo-100 hover:text-indigo-900 border border-indigo-200/80 shadow-2xs transition-all active:scale-95 ml-1 cursor-pointer"
+                        className="flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold text-indigo-700 bg-indigo-50/90 hover:bg-indigo-100 border border-indigo-200/70 transition-all active:scale-95 ml-1 cursor-pointer dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/30 dark:hover:bg-indigo-500/25"
                         title="View Diagnosis: Model provenance, agent helper, tokens consumed, and credits taken"
                       >
-                        <Activity className="h-3.5 w-3.5 text-indigo-600 animate-pulse" />
+                        <Activity className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
                         <span>Diagnosis</span>
                       </button>
                     </div>
 
                     {message.tokensUsed && (
-                      <span className="text-[10px] text-slate-400 font-mono">
+                      <span className="text-[10px] text-slate-400 font-mono tabular-nums">
                         {message.tokensUsed.total} tokens
                         {message.creditsConsumed ? ` • ${message.creditsConsumed} cr` : ' • 0 cr (BYOK)'}
                       </span>
@@ -887,42 +946,46 @@ export const ChatView: React.FC = () => {
                       setEditingMessageId(message.id);
                       setEditingText(message.content);
                     }}
-                    className="flex items-center gap-1 hover:text-indigo-600"
+                    className="flex items-center gap-1 hover:text-indigo-600 dark:hover:text-indigo-400"
                   >
                     <Edit3 className="h-3 w-3" /> Edit
                   </button>
                 </div>
               )}
-            </div>
+            </motion.div>
           );
         })}
 
         {/* Live Typing & Streaming State */}
         {isGenerating && (
-          <div className="flex items-center gap-2 text-xs text-indigo-600 font-medium animate-pulse py-2">
-            <span className="h-2 w-2 rounded-full bg-indigo-600 animate-ping" />
-            <span>{selectedModel.name} is thinking & streaming tokens...</span>
-          </div>
+          <motion.div
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="flex items-center gap-2.5 rounded-2xl border border-indigo-100 bg-white/90 px-4 py-2.5 text-xs text-indigo-700 font-medium w-fit shadow-xs dark:border-indigo-500/25 dark:bg-slate-900 dark:text-indigo-300"
+          >
+            <StatusPulse status="online" size="sm" />
+            <span>{selectedModel.name} is reasoning & streaming tokens...</span>
+          </motion.div>
         )}
 
         <div ref={messagesEndRef} />
       </div>
 
       {/* Composer Bottom Box */}
-      <div className="border-t border-[#E2E8F0] bg-white p-3 sm:p-4">
+      <div className="border-t border-[#E2E8F0] bg-white/95 backdrop-blur-md p-3 sm:p-4 dark:border-slate-800/80 dark:bg-slate-950/95">
         {/* Attachment chips */}
         {attachments.length > 0 && (
           <div className="mb-2 flex flex-wrap gap-2">
             {attachments.map((att, idx) => (
               <div
                 key={idx}
-                className="flex items-center gap-1.5 rounded-lg bg-indigo-50 border border-indigo-200 px-2.5 py-1 text-xs text-indigo-900"
+                className="flex items-center gap-1.5 rounded-xl bg-indigo-50 border border-indigo-200 px-2.5 py-1 text-xs text-indigo-900 dark:bg-indigo-500/15 dark:border-indigo-500/30 dark:text-indigo-200"
               >
-                <FileText className="h-3.5 w-3.5 text-indigo-600" />
+                <FileText className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
                 <span className="font-semibold truncate max-w-[160px]">{att.name}</span>
                 <button
                   onClick={() => setAttachments((prev) => prev.filter((_, i) => i !== idx))}
-                  className="text-slate-400 hover:text-rose-600"
+                  className="text-slate-400 hover:text-rose-600 dark:hover:text-rose-400"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -932,9 +995,9 @@ export const ChatView: React.FC = () => {
         )}
 
         {hasInsufficientCredits ? (
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-gradient-to-r from-amber-50 to-orange-50 p-3.5 text-xs text-amber-950 shadow-2xs">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-gradient-to-r from-amber-50 to-orange-50 p-3.5 text-xs text-amber-950 shadow-2xs dark:border-amber-500/30 dark:from-amber-500/15 dark:to-orange-500/10 dark:text-amber-200">
             <div className="flex items-center gap-2">
-              <Coins className="h-4 w-4 text-amber-600 shrink-0" />
+              <Coins className="h-4 w-4 text-amber-600 shrink-0 dark:text-amber-400" />
               <span>
                 <strong>Platform Credits Completed:</strong> You have {user.totalCredits} credits remaining. Please upgrade your subscription plan or switch to BYOK mode to continue sending prompts.
               </span>
@@ -943,7 +1006,7 @@ export const ChatView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setCurrentView('subscription')}
-                className="rounded-xl bg-indigo-600 px-3.5 py-1.5 font-bold text-white hover:bg-indigo-700 transition-all shadow-2xs cursor-pointer"
+                className="studio-btn-primary py-1.5 px-3"
               >
                 Upgrade Plan
               </button>
@@ -953,7 +1016,7 @@ export const ChatView: React.FC = () => {
                   setExecutionMode('byok');
                   addToast('Switched to BYOK Mode. 0 platform credits needed!', 'success');
                 }}
-                className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer"
+                className="studio-btn-secondary py-1.5 px-3"
               >
                 Switch to BYOK (0 Credits)
               </button>
@@ -983,7 +1046,7 @@ export const ChatView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors"
+                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors dark:hover:bg-slate-800 dark:hover:text-slate-200"
                   title="Attach file (PDF, Code, Image)"
                 >
                   <Paperclip className="h-4 w-4" />
@@ -995,17 +1058,17 @@ export const ChatView: React.FC = () => {
                 value={inputMessage}
                 onChange={(e) => setInputMessage(e.target.value)}
                 placeholder={`Message ${selectedModel.name}... (Type / for commands)`}
-                className="w-full rounded-2xl border border-slate-200 bg-[#F8FAFF] py-3 pl-12 pr-40 text-sm text-[#172554] placeholder-slate-400 transition-all focus:border-indigo-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-indigo-100"
+                className="studio-input w-full rounded-2xl bg-[#F8FAFF] py-3 pl-12 pr-40 text-sm dark:bg-slate-900"
               />
 
             <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={handleOpenMagicPolish}
-                className="flex items-center gap-1 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white px-2.5 py-1.5 text-xs font-bold shadow-xs transition-all cursor-pointer hover:scale-105 active:scale-95"
-                title="✨ Magic Prompt Enhancer: Polish raw ideas into master-grade prompts"
+                className="flex items-center gap-1 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/80 px-2.5 py-1.5 text-xs font-semibold transition-all cursor-pointer active:scale-95 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/30 dark:hover:bg-indigo-500/25"
+                title="Magic Prompt Enhancer: Polish raw ideas into master-grade prompts"
               >
-                <Sparkles className="h-3.5 w-3.5 text-amber-300 fill-amber-300 animate-pulse" />
+                <Sparkles className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
                 <span className="hidden sm:inline">Polish</span>
               </button>
 
@@ -1025,8 +1088,8 @@ export const ChatView: React.FC = () => {
                   disabled={!inputMessage.trim() && attachments.length === 0}
                   className={`flex h-8 w-8 items-center justify-center rounded-xl transition-all ${
                     inputMessage.trim() || attachments.length > 0
-                      ? 'bg-indigo-600 text-white shadow-sm hover:bg-indigo-700 scale-100'
-                      : 'bg-slate-100 text-slate-300 cursor-not-allowed'
+                      ? 'bg-indigo-600 text-white shadow-sm hover:bg-indigo-700 active:scale-95 dark:bg-indigo-500 dark:hover:bg-indigo-400'
+                      : 'bg-slate-100 text-slate-300 cursor-not-allowed dark:bg-slate-800 dark:text-slate-600'
                   }`}
                 >
                   <Send className="h-4 w-4" />
@@ -1039,57 +1102,68 @@ export const ChatView: React.FC = () => {
       </div>
 
       {/* Magic Prompt Enhancer Modal */}
+      <AnimatePresence>
       {magicPolishOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
-          <div className="w-full max-w-2xl rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[88vh]">
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 dark:bg-black/70"
+        >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 12 }}
+            transition={springTransition}
+            className="w-full max-w-2xl rounded-2xl bg-white shadow-2xl border border-[#E2E8F0] overflow-hidden flex flex-col max-h-[88vh] dark:bg-slate-900 dark:border-slate-800"
+          >
             {/* Modal Header */}
-            <div className="bg-gradient-to-r from-indigo-900 via-indigo-950 to-slate-900 p-4 sm:p-5 text-white flex items-center justify-between shrink-0">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-500/30 text-indigo-300 border border-indigo-400/30">
-                  <Wand2 className="h-4 w-4 text-indigo-300 animate-pulse" />
+            <div className="border-b border-slate-100 bg-white px-5 py-4 flex items-center justify-between shrink-0 dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex items-center gap-3">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-400 dark:border-indigo-500/30">
+                  <Wand2 className="h-4.5 w-4.5" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                    ✨ Magic Prompt Polish
-                    <span className="text-[10px] bg-indigo-500/30 text-indigo-200 px-2 py-0.5 rounded-full font-mono">
-                      Meta-Prompt Engine
+                  <h3 className="text-sm font-bold text-[#172554] flex items-center gap-2 dark:text-white">
+                    Magic Prompt Polish
+                    <span className="text-[10px] bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-md font-semibold dark:bg-indigo-500/15 dark:text-indigo-300">
+                      Meta-Prompt
                     </span>
                   </h3>
-                  <p className="text-xs text-indigo-200/80">
-                    Turns rough thoughts into high-performing prompts with character depth, sensory rules & guardrails.
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Turns rough thoughts into structured prompts with clear roles & guardrails.
                   </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setMagicPolishOpen(false)}
-                className="p-1 rounded-lg text-indigo-300 hover:text-white hover:bg-white/10 transition-colors"
+                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors dark:hover:text-white dark:hover:bg-slate-800"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4.5 w-4.5" />
               </button>
             </div>
 
             {/* Modal Body */}
             <div className="p-5 overflow-y-auto space-y-4 text-xs">
-              {/* Quick Inspiration Starters if input is small or empty */}
               <div className="space-y-1.5">
-                <span className="font-bold text-slate-500 uppercase tracking-wider text-[10px] flex items-center gap-1">
-                  <Lightbulb className="h-3 w-3 text-amber-500" /> Need Inspiration? Pick a Preset Idea:
+                <span className="font-semibold text-slate-500 uppercase tracking-wider text-[10px] flex items-center gap-1 dark:text-slate-400">
+                  <Lightbulb className="h-3 w-3 text-amber-500" /> Preset Ideas:
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {[
-                    { label: '👑 King in Crisis', prompt: 'Write a dramatic story on a king who rules his kingdom when suddenly an overwhelming crisis strikes across his kingdom, testing his courage and devotion to his people.', domain: 'storytelling' },
-                    { label: '🚀 Astronaut on Mars', prompt: 'A story about an astronaut who hears a ticking clock beneath Mars sands', domain: 'storytelling' },
-                    { label: '☕ Cozy Dragon Barista', prompt: 'A fantasy story about an ancient dragon running a hidden espresso bar in the mountains', domain: 'storytelling' },
-                    { label: '💔 Angry Refund Ticket', prompt: 'Reply to an angry enterprise customer whose shipping was delayed by 12 days and demanding a refund', domain: 'customer_support' },
-                    { label: '⚡ Kafka Microservices', prompt: 'Architect a high-throughput event-driven microservices architecture using Kafka and PostgreSQL', domain: 'code' },
-                    { label: '🎯 Viral Marketing Hook', prompt: 'Write a high-converting landing page headline and hook for an AI automation SaaS platform', domain: 'marketing' }
+                    { label: 'King in Crisis', prompt: 'Write a dramatic story on a king who rules his kingdom when suddenly an overwhelming crisis strikes across his kingdom, testing his courage and devotion to his people.', domain: 'storytelling' },
+                    { label: 'Astronaut on Mars', prompt: 'A story about an astronaut who hears a ticking clock beneath Mars sands', domain: 'storytelling' },
+                    { label: 'Dragon Barista', prompt: 'A fantasy story about an ancient dragon running a hidden espresso bar in the mountains', domain: 'storytelling' },
+                    { label: 'Enterprise Support', prompt: 'Reply to an angry enterprise customer whose shipping was delayed by 12 days and demanding a refund', domain: 'customer_support' },
+                    { label: 'Kafka Microservices', prompt: 'Architect a high-throughput event-driven microservices architecture using Kafka and PostgreSQL', domain: 'code' },
+                    { label: 'SaaS Marketing Hook', prompt: 'Write a high-converting landing page headline and hook for an AI automation SaaS platform', domain: 'marketing' }
                   ].map((s, idx) => (
                     <button
                       key={idx}
                       type="button"
                       onClick={() => handleApplyPolishStarter(s.prompt, s.domain)}
-                      className="rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 px-2.5 py-1 text-slate-700 font-medium transition-all"
+                      className="rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 px-2.5 py-1 text-slate-700 font-medium transition-all dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-indigo-500/20 dark:hover:text-indigo-300"
                     >
                       {s.label}
                     </button>
@@ -1097,48 +1171,46 @@ export const ChatView: React.FC = () => {
                 </div>
               </div>
 
-              {/* Input edit field */}
               <div className="space-y-1.5">
-                <label className="font-bold text-slate-700 block">Your Raw Concept:</label>
+                <label className="font-semibold text-slate-700 block dark:text-slate-300">Your Raw Concept:</label>
                 <div className="flex gap-2">
                   <input
                     type="text"
                     value={inputMessage}
                     onChange={(e) => setInputMessage(e.target.value)}
-                    placeholder="Type any idea (e.g. story about time traveler, fix python bug, reply to complaint)..."
-                    className="flex-1 rounded-xl border border-slate-200 bg-[#F8FAFF] px-3.5 py-2 text-xs text-slate-900 focus:bg-white focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+                    placeholder="Type any idea (e.g. story about time traveler, fix python bug)..."
+                    className="studio-input flex-1 px-3.5 py-2 text-xs"
                   />
                   <button
                     type="button"
                     onClick={() => handleOpenMagicPolish()}
                     disabled={isPolishing || !inputMessage.trim()}
-                    className="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-4 py-2 shrink-0 transition-all disabled:opacity-50"
+                    className="studio-btn-primary shrink-0"
                   >
-                    {isPolishing ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Re-Polish'}
+                    {isPolishing ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Polish'}
                   </button>
                 </div>
               </div>
 
-              {/* Polished Result Preview */}
               {isPolishing ? (
-                <div className="flex flex-col items-center justify-center p-8 text-indigo-600 space-y-2">
-                  <Loader2 className="h-6 w-6 animate-spin text-indigo-600" />
-                  <span className="font-semibold text-xs text-slate-600">Architecting master-level prompt...</span>
+                <div className="flex flex-col items-center justify-center p-8 text-indigo-600 space-y-2 dark:text-indigo-400">
+                  <Loader2 className="h-6 w-6 animate-spin" />
+                  <span className="font-semibold text-xs text-slate-600 dark:text-slate-400">Architecting master-level prompt...</span>
                 </div>
               ) : polishedResult ? (
-                <div className="space-y-3 pt-2 border-t border-slate-100">
+                <div className="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800">
                   <div className="flex items-center justify-between">
                     <div>
-                      <span className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
+                      <span className="font-bold text-[#172554] text-xs flex items-center gap-1.5 dark:text-white">
                         <Sparkles className="h-4 w-4 text-amber-500 fill-amber-500" />
                         {polishedResult.title || `Master Prompt (${polishedResult.domain.toUpperCase()})`}
                       </span>
                       {polishedResult.quick_summary && (
-                        <p className="text-[11px] text-slate-500 mt-0.5">{polishedResult.quick_summary}</p>
+                        <p className="text-[11px] text-slate-500 mt-0.5 dark:text-slate-400">{polishedResult.quick_summary}</p>
                       )}
                     </div>
-                    <span className="rounded-full bg-emerald-100 text-emerald-800 px-2.5 py-0.5 text-[10px] font-bold shrink-0">
-                      Master Grade 9.9
+                    <span className="rounded-md bg-emerald-50 text-emerald-700 px-2.5 py-0.5 text-[10px] font-bold shrink-0 dark:bg-emerald-500/15 dark:text-emerald-300">
+                      Enhanced
                     </span>
                   </div>
 
@@ -1150,11 +1222,11 @@ export const ChatView: React.FC = () => {
             </div>
 
             {/* Modal Footer */}
-            <div className="bg-slate-50 px-5 py-3 border-t border-slate-200 flex items-center justify-between shrink-0">
+            <div className="bg-slate-50 px-5 py-3 border-t border-[#E2E8F0] flex items-center justify-between shrink-0 dark:bg-slate-950/60 dark:border-slate-800">
               <button
                 type="button"
                 onClick={() => setMagicPolishOpen(false)}
-                className="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-semibold transition-all"
+                className="studio-btn-secondary"
               >
                 Close
               </button>
@@ -1163,10 +1235,8 @@ export const ChatView: React.FC = () => {
                 <button
                   type="button"
                   disabled={!polishedResult}
-                  onClick={() => {
-                    handleApplyPolishedToComposer();
-                  }}
-                  className="px-4 py-2 rounded-xl border border-indigo-200 bg-white hover:bg-indigo-50 text-indigo-700 text-xs font-bold transition-all disabled:opacity-50"
+                  onClick={() => handleApplyPolishedToComposer()}
+                  className="studio-btn-secondary text-indigo-700 dark:text-indigo-300"
                 >
                   Apply to Composer
                 </button>
@@ -1182,16 +1252,17 @@ export const ChatView: React.FC = () => {
                       sendMessage(finalPrompt, attachments);
                     }
                   }}
-                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition-all disabled:opacity-50 flex items-center gap-1.5"
+                  className="studio-btn-primary"
                 >
                   <Send className="h-3.5 w-3.5" />
                   <span>Send Polished Prompt</span>
                 </button>
               </div>
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       {/* Diagnosis Telemetry Modal */}
       <DiagnosisModal

@@ -50,6 +50,11 @@ async def get_current_user(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="User associated with API key not found"
             )
+        if getattr(user, "is_active", True) is False:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Account is suspended"
+            )
         return user
 
     # Authenticate via Session token (Redis)
@@ -72,6 +77,11 @@ async def get_current_user(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="User not found"
         )
+    if getattr(user, "is_active", True) is False:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Account is suspended"
+        )
         
     return user
 
@@ -84,23 +94,31 @@ async def get_current_user_optional(
         return await get_current_user(authorization, x_api_key, db)
     except Exception:
         # Fallback to default guest user
-        result = await db.execute(select(User).where(User.id == "guest_user_default"))
-        guest = result.scalar_one_or_none()
-        if not guest:
-            guest = User(
+        try:
+            result = await db.execute(select(User).where(User.id == "guest_user_default"))
+            guest = result.scalar_one_or_none()
+            if not guest:
+                guest = User(
+                    id="guest_user_default",
+                    email="guest@auraai.dev",
+                    full_name="Guest User",
+                    role="user"
+                )
+                db.add(guest)
+                credits_account = CreditAccount(
+                    id=str(uuid.uuid4()),
+                    user_id="guest_user_default",
+                    balance=1000.0
+                )
+                db.add(credits_account)
+                await db.commit()
+                await db.refresh(guest)
+            return guest
+        except Exception:
+            return User(
                 id="guest_user_default",
                 email="guest@auraai.dev",
                 full_name="Guest User",
-                role="user"
+                role="user",
             )
-            db.add(guest)
-            credits_account = CreditAccount(
-                id=str(uuid.uuid4()),
-                user_id="guest_user_default",
-                balance=1000.0
-            )
-            db.add(credits_account)
-            await db.commit()
-            await db.refresh(guest)
-        return guest
 

@@ -310,9 +310,12 @@ export const CodeAssistantView: React.FC = () => {
 
     try {
       const apiBase = getApiBase();
+      const token = localStorage.getItem('aura_token');
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (token) headers['Authorization'] = `Bearer ${token}`;
       const response = await fetch(`${apiBase}/api/v1/code/execute`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({ language: langToRun, code: codeToRun })
       });
 
@@ -403,40 +406,39 @@ export const CodeAssistantView: React.FC = () => {
   const codeLines = code.split('\n');
 
   return (
-    <div className="flex-1 overflow-y-auto bg-gradient-to-b from-slate-50 via-[#F8FAFF] to-slate-100 p-4 sm:p-6 lg:p-8 space-y-5">
+    <div className="flex-1 overflow-y-auto bg-[#F8FAFF] p-4 sm:p-6 lg:p-8 dark:bg-[#0B1120]">
+      <div className="mx-auto max-w-7xl space-y-5">
       {/* Top Header Card */}
-      <div className="relative overflow-hidden rounded-2xl bg-white border border-slate-200/80 p-5 sm:p-6 shadow-sm">
-        <div className="absolute top-0 right-0 -mr-16 -mt-16 w-64 h-64 rounded-full bg-gradient-to-br from-indigo-500/10 via-purple-500/10 to-transparent blur-2xl pointer-events-none" />
-
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 relative z-10">
+      <div className="studio-card p-5 sm:p-6">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 mb-1.5">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200/60 text-indigo-700 text-[11px] font-semibold tracking-wide uppercase">
-                <Code2 className="h-3 w-3 text-indigo-600" />
-                Interactive Code Runner & Sandbox
+            <div className="flex items-center gap-2 mb-1">
+              <span className="inline-flex items-center gap-1.5 text-indigo-600 text-xs font-semibold dark:text-indigo-400">
+                <Code2 className="h-4 w-4" />
+                <span>Interactive Code Runner & Sandbox</span>
               </span>
               {importedBadge && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-medium animate-pulse">
-                  <CheckCircle2 className="h-3 w-3 text-emerald-600" />
+                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-medium dark:bg-emerald-500/15 dark:border-emerald-500/30 dark:text-emerald-300">
+                  <CheckCircle2 className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
                   Chat Code Imported
                 </span>
               )}
             </div>
 
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+            <h1 className="text-2xl font-bold text-[#172554] tracking-tight dark:text-white">
               Code Assistant & Sandbox
             </h1>
-            <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-2xl leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-2xl leading-relaxed dark:text-slate-400">
               Test, debug, and execute code snippets in a high-speed sandboxed runtime with instant AI diagnostics.
             </p>
           </div>
 
           {/* Quick Actions & Launch Button */}
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             {importedBadge && (
               <button
                 onClick={() => setCurrentView('chat')}
-                className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-indigo-600 transition-colors shadow-2xs"
+                className="studio-btn-secondary"
                 title="Return to Chat Conversation"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
@@ -448,9 +450,9 @@ export const CodeAssistantView: React.FC = () => {
             <select
               onChange={(e) => handleTemplateSelect(e.target.value)}
               defaultValue=""
-              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:border-slate-300 focus:border-indigo-500 focus:outline-none shadow-2xs transition-colors cursor-pointer"
+              className="studio-input px-3 py-2 text-xs font-medium cursor-pointer"
             >
-              <option value="" disabled>✨ Load Template...</option>
+              <option value="" disabled>Load Template...</option>
               {TEMPLATES.map(t => (
                 <option key={t.id} value={t.id}>
                   {t.label}
@@ -462,25 +464,25 @@ export const CodeAssistantView: React.FC = () => {
             <select
               value={language}
               onChange={(e) => handleLanguageChange(e.target.value as SupportedLanguage)}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:border-slate-300 focus:border-indigo-500 focus:outline-none shadow-2xs transition-colors cursor-pointer"
+              className="studio-input px-3 py-2 text-xs font-semibold cursor-pointer"
             >
-              <option value="python">🐍 Python 3.12 (LangChain Ready)</option>
-              <option value="typescript">🔷 TypeScript 5.4</option>
-              <option value="sql">🗄️ SQL (SQLite / PG Engine)</option>
-              <option value="java">☕ Java 21</option>
-              <option value="c">⚙️ C (GCC)</option>
-              <option value="csharp">🔷 C# (.NET 8)</option>
+              <option value="python">Python 3.12 (LangChain Ready)</option>
+              <option value="typescript">TypeScript 5.4</option>
+              <option value="sql">SQL (SQLite / PG Engine)</option>
+              <option value="java">Java 21</option>
+              <option value="c">C (GCC)</option>
+              <option value="csharp">C# (.NET 8)</option>
             </select>
 
             {/* Execute Button */}
             <button
               onClick={() => handleExecute()}
               disabled={isRunning}
-              className="group flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-2 text-xs font-semibold text-white shadow-md shadow-emerald-500/20 hover:from-emerald-500 hover:to-teal-500 hover:shadow-lg hover:shadow-emerald-500/30 active:scale-[0.98] transition-all disabled:opacity-50"
+              className="group flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-sm shadow-emerald-600/20 hover:bg-emerald-700 active:scale-[0.98] transition-all disabled:opacity-50 dark:bg-emerald-500 dark:hover:bg-emerald-400"
             >
               <Play className={`h-3.5 w-3.5 fill-white text-white ${isRunning ? 'animate-spin' : 'group-hover:scale-110 transition-transform'}`} />
               <span>{isRunning ? 'Running...' : 'Execute Code'}</span>
-              <kbd className="hidden sm:inline-block ml-1 rounded bg-emerald-800/60 px-1.5 py-0.5 text-[10px] text-emerald-200 font-mono">
+              <kbd className="hidden sm:inline-block ml-1 rounded bg-emerald-800/40 px-1.5 py-0.5 text-[10px] text-emerald-100 font-mono">
                 Ctrl+↵
               </kbd>
             </button>
@@ -489,9 +491,9 @@ export const CodeAssistantView: React.FC = () => {
 
         {/* Imported Banner Alert */}
         {importedBadge && (
-          <div className="mt-4 flex items-center justify-between rounded-xl bg-gradient-to-r from-indigo-50/90 to-purple-50/90 border border-indigo-100 px-4 py-2 text-xs text-indigo-900">
+          <div className="mt-4 flex items-center justify-between rounded-xl bg-indigo-50/80 border border-indigo-100 px-4 py-2.5 text-xs text-indigo-950 dark:bg-indigo-500/15 dark:border-indigo-500/30 dark:text-indigo-200">
             <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-indigo-600 shrink-0" />
+              <Sparkles className="h-4 w-4 text-indigo-600 shrink-0 dark:text-indigo-400" />
               <span>
                 <strong>Imported from Chat:</strong> Currently viewing code generated in your conversation. Edit freely or execute with one click.
               </span>
@@ -502,7 +504,7 @@ export const CodeAssistantView: React.FC = () => {
                 clearSandboxSnippet();
                 handleTemplateSelect('langchain_demo');
               }}
-              className="text-indigo-600 hover:text-indigo-800 font-semibold underline text-[11px] ml-3 shrink-0"
+              className="text-indigo-600 hover:text-indigo-800 font-semibold underline text-[11px] ml-3 shrink-0 dark:text-indigo-300"
             >
               Reset to Starter Demo
             </button>
@@ -710,6 +712,7 @@ export const CodeAssistantView: React.FC = () => {
             </div>
           </div>
         </div>
+      </div>
       </div>
     </div>
   );

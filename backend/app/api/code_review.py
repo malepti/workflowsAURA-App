@@ -9,6 +9,9 @@ from typing import List, Optional, Dict, Any
 from pydantic import BaseModel
 from fastapi import APIRouter, HTTPException
 from app.core.config import settings
+from app.core.guardrails import guardrail_engine
+from app.core.load_balancer import llm_load_balancer
+from app.core.plugin_store import get_active_plugin_config
 
 try:
     from google import genai
@@ -354,56 +357,27 @@ You MUST respond with ONLY a valid, parseable JSON object matching this exact st
 Do NOT output any markdown code blocks, backticks, introduction, or conclusion. Return strictly the raw JSON object.
 """
 
-    # 1. Try Google Gemini
-    if settings.GEMINI_API_KEY and genai:
-        gemini_models = ["gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-flash-latest"]
-        try:
-            client = genai.Client(api_key=settings.GEMINI_API_KEY)
-            for model_name in gemini_models:
-                try:
-                    resp = client.models.generate_content(
-                        model=model_name,
-                        contents=prompt
-                    )
-                    if resp and resp.text:
-                        cleaned = resp.text.strip()
-                        if cleaned.startswith("```"):
-                            cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned)
-                            cleaned = re.sub(r"\s*```$", "", cleaned)
-                        parsed = json.loads(cleaned)
-                        if "issues" in parsed and isinstance(parsed["issues"], list):
-                            return parsed
-                except Exception as model_err:
-                    print(f"[CodeReviewAgent] Gemini {model_name} attempt: {model_err}")
-                    continue
-        except Exception as ge:
-            print(f"[CodeReviewAgent] Gemini client error: {ge}")
-
-    # 2. Try Local Ollama (AuraAi / Qwen)
+    # Route through Application LLM Load Balancer & Circuit Breaker (Gemini pool -> local Ollama failover)
+    gemini_models = ["gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-flash-latest"]
+    target_ollama_model = model_id if (model_id and "aura" in model_id.lower()) else "auraai"
     try:
-        ollama_url = f"{settings.OLLAMA_BASE_URL.rstrip('/')}/api/generate"
-        target_ollama_model = model_id if (model_id and "aura" in model_id.lower()) else "auraai"
-        async with httpx.AsyncClient(timeout=45.0) as http_client:
-            req_body = {
-                "model": target_ollama_model,
-                "prompt": prompt,
-                "format": "json",
-                "stream": False,
-                "options": {"temperature": 0.1}
-            }
-            resp = await http_client.post(ollama_url, json=req_body)
-            if resp.status_code == 200:
-                res_data = resp.json()
-                raw_text = res_data.get("response", "").strip()
-                if raw_text:
-                    if raw_text.startswith("```"):
-                        raw_text = re.sub(r"^```(?:json)?\s*", "", raw_text)
-                        raw_text = re.sub(r"\s*```$", "", raw_text)
-                    parsed = json.loads(raw_text)
-                    if "issues" in parsed and isinstance(parsed["issues"], list):
-                        return parsed
-    except Exception as oe:
-        print(f"[CodeReviewAgent] Ollama error: {oe}")
+        raw_text = await llm_load_balancer.generate_json_with_failover(
+            gemini_api_key=settings.GEMINI_API_KEY,
+            preferred_models=gemini_models,
+            prompt=prompt,
+            ollama_model=target_ollama_model,
+            timeout_sec=45.0,
+        )
+        if raw_text:
+            cleaned = raw_text.strip()
+            if cleaned.startswith("```"):
+                cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned)
+                cleaned = re.sub(r"\s*```$", "", cleaned)
+            parsed = json.loads(cleaned)
+            if "issues" in parsed and isinstance(parsed["issues"], list):
+                return parsed
+    except Exception as lb_err:
+        print(f"[CodeReviewAgent] LoadBalancer review error: {lb_err}")
 
     return None
 
@@ -414,13 +388,18 @@ async def analyze_code_for_review(request: CodeReviewRequest):
     if not request.content.strip():
         raise HTTPException(status_code=400, detail="Code or Git Diff content cannot be empty")
 
+    # Guard custom focus prompt without stripping pasted code secrets/vulnerabilities
+    prompt_guard = guardrail_engine.inspect_input(request.userPrompt or "", profile="code_review")
+    if not prompt_guard.allowed:
+        raise HTTPException(status_code=400, detail=prompt_guard.blocked_reason)
+
     filename = request.filename or ("pull_request.diff" if request.sourceType == "diff" else "main.py")
     
     # 1. Primary: Run AI-driven semantic review via LLM prompt
     ai_report = await analyze_code_with_llm(
         request.content,
         filename,
-        request.userPrompt or "",
+        prompt_guard.sanitized_text,
         request.modelId
     )
     
@@ -523,6 +502,10 @@ async def fetch_pull_request_diff(req: FetchPRRequest):
 
     provider = detect_git_provider(url, req.provider)
     token = req.accessToken.strip() if req.accessToken else None
+    if not token:
+        gh_plugin = await get_active_plugin_config("guest_user_default", "plug_github")
+        if gh_plugin and gh_plugin.get("apiKey"):
+            token = gh_plugin["apiKey"]
     username = req.username.strip() if req.username else None
 
     diff_content = ""

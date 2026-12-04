@@ -5,7 +5,7 @@ import time
 import math
 import uuid
 import re
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Header, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
@@ -15,6 +15,13 @@ from google import genai
 
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.redis_client import redis_client
+from app.core.byok_store import (
+    BYOK_PROVIDERS,
+    get_active_byok_secret,
+    resolve_provider_for_model,
+    stream_byok_chat,
+)
 from app.api.deps import get_current_user_optional
 from app.models.all_models import User, Conversation, Message, CreditAccount, CreditLedgerEntry, EncryptedApiKey
 
@@ -31,6 +38,8 @@ class ChatRequest(BaseModel):
 from app.core.cache import prompt_cache
 from app.core.context_optimizer import context_optimizer
 from app.core.router import model_router
+from app.core.guardrails import guardrail_engine, StreamingOutputGuardrail
+from app.core.load_balancer import llm_load_balancer
 
 def is_high_intensity_decision(prompt: str) -> bool:
     """
@@ -67,10 +76,21 @@ def is_high_intensity_decision(prompt: str) -> bool:
 async def stream_chat_response(
     request: ChatRequest,
     current_user: User = Depends(get_current_user_optional),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    authorization: Optional[str] = Header(None),
 ):
-    # Check Semantic Cache for Instant 0-Credit Response (Bypass when attachments are uploaded)
-    if not request.attachments:
+    # 0. Input Guardrail (Pre-Cache, Pre-DB, Pre-LLM)
+    guard_res = guardrail_engine.inspect_input(request.prompt, profile="chat")
+    if not guard_res.allowed:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=guard_res.blocked_reason or "Request blocked by safety guardrail.",
+        )
+    request.prompt = guard_res.sanitized_text
+
+    # Check Semantic Cache for Instant 0-Credit Response (Bypass for attachments and /image generations)
+    is_image_req = request.prompt.strip().lower().startswith(("/image", "\\image")) or "/image" in request.prompt.lower() or "\\image" in request.prompt.lower()
+    if not request.attachments and not is_image_req:
         cached_reply = await prompt_cache.get_cached_response(request.prompt, request.modelId)
         if cached_reply:
             async def cache_generator():
@@ -122,12 +142,34 @@ async def stream_chat_response(
         yield f"data: {json.dumps({'type': 'start', 'model': request.modelId, 'mode': request.executionMode})}\n\n"
         
         full_response = ""
-        is_local_ollama = (
+        has_cloud_prefix = any(
+            request.modelId.lower().startswith(p)
+            for p in (
+                "hf/", "hf:", "openrouter/", "groq/", "groq:", "together/", "together:",
+                "xai/", "xai:", "deepseek/", "deepseek:", "mistral/", "mistral:",
+                "cohere/", "cohere:", "perplexity/", "perplexity:", "custom/", "custom:",
+            )
+        ) or "/" in request.modelId
+
+        is_local_ollama = (not has_cloud_prefix) and (
             request.modelId in ["qwen-2-5-coder-32b", "qwen2.5-coder:3b", "qwen2.5-coder:32b", "llama-3-3-70b", "deepseek-r1-distill", "aura-ai", "auraai"]
             or "aura" in request.modelId.lower()
             or "qwen" in request.modelId.lower()
             or "ollama" in request.modelId.lower()
         )
+
+        byok_user_ids = []
+        if authorization and authorization.startswith("Bearer "):
+            tok = authorization[7:].strip()
+            if tok:
+                try:
+                    tok_uid = await redis_client.get(f"session:{tok}")
+                    if tok_uid:
+                        byok_user_ids.append(str(tok_uid))
+                except Exception:
+                    pass
+        if current_user and str(current_user.id) not in byok_user_ids:
+            byok_user_ids.append(str(current_user.id))
         
         prompt_trimmed = request.prompt.strip()
         prompt_lower = prompt_trimmed.lower()
@@ -136,6 +178,12 @@ async def stream_chat_response(
             or prompt_trimmed.startswith("\\chart")
             or "/chart" in prompt_lower
             or "\\chart" in prompt_lower
+        )
+        is_image_mode = (
+            prompt_trimmed.startswith("/image")
+            or prompt_trimmed.startswith("\\image")
+            or "/image" in prompt_lower
+            or "\\image" in prompt_lower
         )
         is_hitl_mode = (
             prompt_trimmed.startswith("/hitl")
@@ -204,12 +252,12 @@ async def stream_chat_response(
                     "[OVERRIDE: User explicitly triggered /hitl]: You MUST activate High-Intensity Human-in-the-Loop clarification for this prompt.\n\n"
                 )
         
-        # Live Web Search Grounding
+        # Live Web Search Grounding (supports Tavily Deep Search plugin when connected)
         from app.services.web_search import should_trigger_search, perform_web_search
         needs_search = should_trigger_search(request.prompt, request.enableWebSearch)
         search_data = None
         if needs_search:
-            search_data = await perform_web_search(request.prompt)
+            search_data = await perform_web_search(request.prompt, user_id=str(current_user.id))
             if search_data:
                 summary_text = search_data["summary_text"] if isinstance(search_data, dict) else str(search_data)
                 system_instruction += (
@@ -219,54 +267,105 @@ async def stream_chat_response(
                     "Do NOT claim that you lack real-time access when search data is provided above.\n"
                 )
 
+        # Workspace Vector DB / Wiki RAG Context Injection (when Qdrant/Pinecone plugin is connected)
+        try:
+            from app.core.plugin_store import get_active_plugin_config
+            from app.services.vector_rag import rerank_chunks, search_vectordb_chunks
+
+            vdb_cfg = await get_active_plugin_config(str(current_user.id), "plug_vectordb")
+            if vdb_cfg and vdb_cfg.get("endpointUrl"):
+                rag_candidates = await search_vectordb_chunks(vdb_cfg, request.prompt, doc_name=None, top_k=12)
+                if rag_candidates:
+                    rag_hits, _ = await rerank_chunks(
+                        request.prompt,
+                        rag_candidates,
+                        top_k=4,
+                        user_id=str(current_user.id),
+                        enable_llm_rerank=False,
+                    )
+                    rag_blocks = "\n".join(
+                        f"- ({h.get('sourceUrl') or 'Workspace Doc'}) {h.get('text', '')[:600]}"
+                        for h in rag_hits
+                    )
+                    system_instruction += (
+                        "\n\n[WORKSPACE VECTOR KNOWLEDGE CONTEXT (RERANKED)]:\n"
+                        f"{rag_blocks}\n"
+                        "If relevant to the user's question, cite the matching source/page.\n"
+                    )
+        except Exception as rag_err:
+            print(f"Vector RAG chat context note: {rag_err}")
+
         if search_data and isinstance(search_data, dict) and search_data.get("sources"):
             yield f"data: {json.dumps({'type': 'search_sources', 'sources': search_data['sources']})}\n\n"
 
         augmented_prompt = system_instruction + "User Prompt: " + request.prompt
 
         try:
-            if is_local_ollama:
-                # Actual LLM Connection to Ollama
-                async with httpx.AsyncClient() as client:
-                    target_model = "qwen2.5-coder:3b"
-                    try:
-                        tags_res = await client.get("http://127.0.0.1:11434/api/tags", timeout=3.0)
-                        if tags_res.status_code == 200:
-                            installed = [m.get("name") for m in tags_res.json().get("models", [])]
-                            if any("auraai" in str(m).lower() for m in installed):
-                                target_model = next(m for m in installed if "auraai" in str(m).lower())
-                            elif "qwen2.5-coder:32b" in installed and ("32b" in request.modelId or "32" in request.modelId):
-                                target_model = "qwen2.5-coder:32b"
-                            elif "qwen2.5-coder:3b" in installed:
-                                target_model = "qwen2.5-coder:3b"
-                            elif "llama3" in installed:
-                                target_model = "llama3"
-                            elif installed:
-                                target_model = installed[0]
-                    except Exception as te:
-                        print(f"Ollama tags resolution note: {te}")
+            out_guard = StreamingOutputGuardrail(guardrail_engine, profile="chat")
 
-                    ollama_req = {
-                        "model": target_model,
-                        "prompt": augmented_prompt,
-                        "stream": True
-                    }
-                        
-                    async with client.stream('POST', 'http://127.0.0.1:11434/api/generate', json=ollama_req, timeout=120.0) as r:
-                        if r.status_code != 200:
-                            yield f"data: {json.dumps({'type': 'chunk', 'content': f'\\n\\n[Error: Ollama returned status {r.status_code} for model {target_model}. Make sure Ollama is running!]'})}\n\n"
-                        else:
-                            async for line in r.aiter_lines():
-                                if line:
-                                    data = json.loads(line)
-                                    chunk = data.get("response", "")
-                                    full_response += chunk
-                                    yield f"data: {json.dumps({'type': 'chunk', 'content': chunk})}\n\n"
-                                    await asyncio.sleep(0.01)
+            async def emit_guarded_text(text_piece: str):
+                nonlocal full_response
+                safe_piece = out_guard.process_chunk(text_piece)
+                if safe_piece:
+                    full_response += safe_piece
+                    yield f"data: {json.dumps({'type': 'chunk', 'content': safe_piece})}\n\n"
+
+            if is_image_mode:
+                from app.core.plugin_store import get_active_plugin_config
+                from app.services.image_gen import generate_image_from_plugin
+
+                uq_match = re.search(r"User Query:\s*([\s\S]+)$", prompt_trimmed)
+                raw_img_prompt = uq_match.group(1) if uq_match else prompt_trimmed
+                img_prompt = re.sub(r"(?i)[/\\]image\b", "", raw_img_prompt).strip()
+                img_cfg = await get_active_plugin_config(str(current_user.id), "plug_image")
+                if not img_cfg or not img_cfg.get("apiKey"):
+                    msg_text = (
+                        "**Image Generation Studio plugin is not connected yet.**\n\n"
+                        "1. Open **Plugins & Tools Marketplace** from the sidebar.\n"
+                        "2. Click **Connect Key** on **Image Generation Studio**.\n"
+                        "3. Pick your provider (**OpenRouter**, **OpenAI**, **Gemini**, **Together**, **Stability**, or **Hugging Face**), paste your API key, click **Fetch Models for Key**, select an image model, and save.\n"
+                        "4. Come back to Chat and send `/image " + (img_prompt or "a futuristic AI data center at sunset") + "`."
+                    )
+                    full_response = msg_text
+                    yield f"data: {json.dumps({'type': 'chunk', 'content': msg_text})}\n\n"
+                elif not img_prompt:
+                    msg_text = "Please include a description after `/image`, e.g. `/image a minimalist isometric 3D server architecture`."
+                    full_response = msg_text
+                    yield f"data: {json.dumps({'type': 'chunk', 'content': msg_text})}\n\n"
+                else:
+                    try:
+                        img_res = await generate_image_from_plugin(img_cfg, img_prompt)
+                        img_block = json.dumps(
+                            {
+                                "imageUrl": img_res["imageUrl"],
+                                "prompt": img_prompt,
+                                "provider": img_res["provider"],
+                                "model": img_res["model"],
+                            }
+                        )
+                        out_md = (
+                            f"```json_image\n{img_block}\n```\n\n"
+                            f"**Prompt:** {img_prompt}  \n"
+                            f"**Generated via:** `{img_res['provider']}` • `{img_res['model']}`"
+                        )
+                        full_response = out_md
+                        yield f"data: {json.dumps({'type': 'chunk', 'content': out_md})}\n\n"
+                    except Exception as img_err:
+                        err_md = f"**Image generation failed:** {img_err}"
+                        full_response = err_md
+                        yield f"data: {json.dumps({'type': 'chunk', 'content': err_md})}\n\n"
+            elif is_local_ollama:
+                async for piece in llm_load_balancer.stream_local_with_failover(request.modelId, augmented_prompt):
+                    async for evt in emit_guarded_text(piece):
+                        yield evt
+                    await asyncio.sleep(0.01)
             elif request.modelId.startswith("gemini"):
-                # 1. Check if user saved a BYOK key in database
+                # 1. Check encrypted BYOK vault first, then PostgreSQL EncryptedApiKey
                 user_key = None
-                if current_user and current_user.id != "guest_user_default":
+                byok_google = await get_active_byok_secret(byok_user_ids, "google")
+                if byok_google and byok_google.get("apiKey"):
+                    user_key = byok_google["apiKey"]
+                if not user_key and current_user and current_user.id != "guest_user_default":
                     try:
                         key_res = await db.execute(
                             select(EncryptedApiKey).where(
@@ -284,12 +383,11 @@ async def stream_chat_response(
                 active_gemini_key = user_key or settings.GEMINI_API_KEY
 
                 if not active_gemini_key:
-                    error_msg = "🔑 [Gemini API Key Required]: Please add your Gemini API Key in the 'API Keys (BYOK)' manager tab to start chatting with Gemini models."
-                    yield f"data: {json.dumps({'type': 'chunk', 'content': error_msg})}\n\n"
-                    full_response += error_msg
+                    async for piece in llm_load_balancer.stream_local_with_failover("auraai", augmented_prompt):
+                        async for evt in emit_guarded_text(piece):
+                            yield evt
+                        await asyncio.sleep(0.01)
                 else:
-                    client = genai.Client(api_key=active_gemini_key)
-
                     # Build multimodal payload if attachments are present
                     multimodal_contents = []
                     if request.attachments:
@@ -314,50 +412,38 @@ async def stream_chat_response(
 
                     multimodal_contents.append(augmented_prompt)
 
-                    # Model tag resolution with fallback support
-                    models_to_try = [request.modelId, "gemini-2.5-flash", "gemini-1.5-flash", "gemini-2.0-flash"]
-                    gemini_success = False
-
-                    for target_model in models_to_try:
-                        if gemini_success:
-                            break
-                        try:
-                            response = await client.aio.models.generate_content_stream(
-                                model=target_model,
-                                contents=multimodal_contents
-                            )
-                            async for chunk in response:
-                                text = None
-                                try:
-                                    text = chunk.text
-                                except Exception:
-                                    pass
-
-                                if text:
-                                    full_response += text
-                                    yield f"data: {json.dumps({'type': 'chunk', 'content': text})}\n\n"
-                                    await asyncio.sleep(0.01)
-                            gemini_success = True
-                        except Exception as ge:
-                            ge_str = str(ge).upper()
-                            # If model tag error or 503 capacity error, try fallback model in list
-                            if any(err_code in ge_str for err_code in ["404", "NOT_FOUND", "503", "UNAVAILABLE", "CAPACITY", "OVERLOADED", "RESOURCE_EXHAUSTED", "429"]):
-                                continue
-                            else:
-                                err_str = f"\n\n[Gemini API Error]: {str(ge)}"
-                                yield f"data: {json.dumps({'type': 'chunk', 'content': err_str})}\n\n"
-                                full_response += err_str
-                                gemini_success = True
-
-                    if not gemini_success:
-                        err_str = "\n\n[Gemini Error]: All Gemini model tags were unavailable. Please verify API key permissions."
-                        yield f"data: {json.dumps({'type': 'chunk', 'content': err_str})}\n\n"
-                        full_response += err_str
+                    async for evt_type, payload_text in llm_load_balancer.stream_gemini_with_failover(
+                        api_key=active_gemini_key,
+                        requested_model=request.modelId,
+                        contents=multimodal_contents,
+                        fallback_ollama_prompt=augmented_prompt,
+                    ):
+                        if evt_type == "failover":
+                            yield f"data: {json.dumps({'type': 'chunk', 'content': payload_text})}\n\n"
+                        else:
+                            async for evt in emit_guarded_text(payload_text):
+                                yield evt
+                            await asyncio.sleep(0.01)
             else:
-                # Simulated connection for other Cloud APIs (OpenAI)
-                yield f"data: {json.dumps({'type': 'chunk', 'content': f'Simulating connection to {request.modelId} API...\\n\\n'})}\n\n"
-                await asyncio.sleep(0.5)
-                if is_chart_mode:
+                provider_id, remote_model = resolve_provider_for_model(request.modelId)
+                byok_secret = await get_active_byok_secret(byok_user_ids, provider_id) if provider_id != "ollama" else None
+                simulated_reply: Optional[str] = None
+                if byok_secret:
+                    try:
+                        async for piece in stream_byok_chat(
+                            secret=byok_secret,
+                            remote_model=remote_model,
+                            system_instruction=system_instruction,
+                            user_prompt=request.prompt,
+                        ):
+                            async for evt in emit_guarded_text(piece):
+                                yield evt
+                            await asyncio.sleep(0.01)
+                    except Exception as provider_err:
+                        err_msg = f"**{byok_secret['providerName']} API Error (`{remote_model}`):** {provider_err}"
+                        async for evt in emit_guarded_text(err_msg):
+                            yield evt
+                elif is_chart_mode:
                     simulated_reply = (
                         "### 📊 Interactive Data Visualization\n\n"
                         "```json_chart\n"
@@ -426,11 +512,23 @@ async def stream_chat_response(
                         f"**Live Analysis**: The above live information was retrieved in real time to answer your prompt with up-to-date ground truth."
                     )
                 else:
-                    simulated_reply = f"This is a response generated by the {request.modelId} integration. In production, this branch uses `openai.AsyncOpenAI` or `google.generativeai` with your BYOK key."
-                for word in simulated_reply.split(" "):
-                    full_response += word + " "
-                    yield f"data: {json.dumps({'type': 'chunk', 'content': word + ' '})}\n\n"
-                    await asyncio.sleep(0.02)
+                    provider_label = BYOK_PROVIDERS.get(provider_id, {}).get("name", provider_id.title())
+                    simulated_reply = (
+                        f"**No active BYOK API key found for `{provider_label}`** (selected model: `{request.modelId}`).\n\n"
+                        f"1. Open **API Keys (BYOK)** in the left sidebar and click the **External Keys (BYOK)** tab.\n"
+                        f"2. Click **Add Provider Key**, choose **{provider_label}**, paste your API key, and click **Save Key**.\n"
+                        f"3. Send your prompt again — requests using your personal BYOK key route directly to **{provider_label}** with **0 platform credits** charged."
+                    )
+                if simulated_reply:
+                    for word in simulated_reply.split(" "):
+                        async for evt in emit_guarded_text(word + " "):
+                            yield evt
+                        await asyncio.sleep(0.02)
+
+            tail = out_guard.flush()
+            if tail:
+                full_response += tail
+                yield f"data: {json.dumps({'type': 'chunk', 'content': tail})}\n\n"
                 
         except httpx.ConnectError:
             yield f"data: {json.dumps({'type': 'chunk', 'content': f'\\n\\n[Connection Error]: Could not connect to local Ollama on port 11434. Please start the Ollama server to use {request.modelId}.'})}\n\n"

@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { getApiBase } from '../../lib/apiConfig';
+import { motion, AnimatePresence } from 'motion/react';
+import { AnimatedTabs, StatusPulse, springTransition } from '../ui/MotionPrimitives';
 
 const API_BASE = getApiBase();
 const PRESENTON_UPLOAD_URL = 'http://localhost:3001/upload';
@@ -159,138 +161,98 @@ export const PresentationStudioView: React.FC = () => {
   return (
     <div
       ref={containerRef}
-      className={`flex flex-col bg-slate-50 transition-all ${
+      className={`flex flex-col bg-[#F8FAFF] dark:bg-[#0B1120] transition-colors ${
         isFullscreen
           ? 'fixed inset-0 z-50 p-2 bg-slate-900'
-          : 'flex-1 h-full min-h-0 w-full p-2.5 sm:p-3 overflow-hidden flex flex-col gap-2.5'
+          : 'flex-1 h-full min-h-0 w-full p-3 sm:p-4 overflow-hidden flex flex-col gap-3'
       }`}
     >
-      {/* Studio Header Bar */}
-      <div className="bg-white border border-slate-200 rounded-xl px-4 py-2 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-2.5 shrink-0">
+      {/* Clean Studio Header Bar */}
+      <div className="studio-card px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-sm shadow-indigo-100 shrink-0">
-            <Presentation className="w-5 h-5" />
+          <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shrink-0 dark:bg-indigo-500/15 dark:border-indigo-500/25 dark:text-indigo-400">
+            <Presentation className="w-4.5 h-4.5" />
           </div>
           <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-lg font-bold text-slate-900 tracking-tight">
+            <div className="flex items-center gap-2">
+              <h1 className="text-base font-bold text-[#172554] tracking-tight dark:text-white">
                 AI Slide & Doc Studio
               </h1>
-              <span className="px-2.5 py-0.5 text-[10px] font-extrabold rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 uppercase tracking-wider">
-                AURAai Microservice
-              </span>
-              <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-slate-100 text-slate-600 border border-slate-200">
-                User: {user?.name || 'Venkatesh'}
+              <span
+                onClick={checkStatus}
+                className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold cursor-pointer ${
+                  status.status === 'online'
+                    ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
+                    : status.status === 'checking'
+                    ? 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300'
+                    : 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300'
+                }`}
+                title="Click to refresh engine status"
+              >
+                <StatusPulse
+                  status={status.status === 'online' ? 'online' : status.status === 'checking' ? 'busy' : 'offline'}
+                  size="sm"
+                />
+                <span>
+                  {status.status === 'online'
+                    ? 'Engine Online'
+                    : status.status === 'checking'
+                    ? 'Connecting'
+                    : 'Offline'}
+                </span>
               </span>
             </div>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Autonomous presentation & document engine • Synced with <span className="font-semibold text-indigo-600">{selectedModel.name}</span>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              Autonomous presentation & document builder • {selectedModel.name}
             </p>
           </div>
         </div>
 
-        {/* Action Controls & Model Switcher */}
-        <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap">
-          {/* View Switcher: Create Deck vs My Presentations */}
-          <div className="flex items-center p-1 bg-slate-100 rounded-xl border border-slate-200">
-            <button
-              type="button"
-              onClick={() => {
-                if (currentTab !== 'create') {
-                  setCurrentTab('create');
-                  setIsIframeLoading(true);
-                  setIframeKey(k => k + 1);
-                }
-              }}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                currentTab === 'create'
-                  ? 'bg-white text-indigo-600 shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>+ Create Deck</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (currentTab !== 'dashboard') {
-                  setCurrentTab('dashboard');
-                  setIsIframeLoading(true);
-                  setIframeKey(k => k + 1);
-                }
-              }}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                currentTab === 'dashboard'
-                  ? 'bg-white text-indigo-600 shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <FolderOpen className="w-3.5 h-3.5" />
-              <span>My Presentations</span>
-            </button>
-          </div>
+        {/* Action Controls */}
+        <div className="flex items-center gap-2 flex-wrap">
+          <AnimatedTabs
+            layoutId="presenton-tabs"
+            size="sm"
+            tabs={[
+              { id: 'create', label: 'Create Deck', icon: <Sparkles className="w-3.5 h-3.5" /> },
+              { id: 'dashboard', label: 'My Presentations', icon: <FolderOpen className="w-3.5 h-3.5" /> }
+            ]}
+            activeTab={currentTab}
+            onChange={(id) => {
+              if (id !== currentTab) {
+                setCurrentTab(id as 'create' | 'dashboard');
+                setIsIframeLoading(true);
+                setIframeKey(k => k + 1);
+              }
+            }}
+          />
 
-          {/* Active Model Pill */}
-          <div
-            onClick={() => setShowModelPicker(true)}
-            className="flex items-center gap-2 px-3 py-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-xs font-semibold cursor-pointer transition-all"
-            title="Click to switch active generation model"
-          >
-            <Cpu className="w-3.5 h-3.5 text-indigo-600" />
-            <span className="text-slate-500">Active Model:</span>
-            <span className="text-slate-800 font-bold">{selectedModel.name}</span>
-            <span className="text-[10px] text-indigo-600 underline font-bold">Switch</span>
-          </div>
-
-          {/* Microservice Health Pill */}
-          <div
-            onClick={checkStatus}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition-all ${
-              status.status === 'online'
-                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                : status.status === 'checking'
-                ? 'bg-amber-50 text-amber-700 border-amber-200'
-                : 'bg-rose-50 text-rose-700 border-rose-200'
-            }`}
-            title="Click to refresh telemetry"
-          >
-            <span
-              className={`w-2 h-2 rounded-full ${
-                status.status === 'online'
-                  ? 'bg-emerald-500 animate-pulse'
-                  : status.status === 'checking'
-                  ? 'bg-amber-500 animate-spin'
-                  : 'bg-rose-500'
-              }`}
-            />
-            <span>
-              {status.status === 'online'
-                ? 'Studio Engine Online'
-                : status.status === 'checking'
-                ? 'Connecting...'
-                : 'Engine Offline'}
-            </span>
-          </div>
-
-          {/* Reload Studio */}
           <button
-            onClick={handleReload}
-            className="p-2 text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 border border-slate-200 rounded-xl transition-all cursor-pointer"
-            title="Reload Studio"
+            type="button"
+            onClick={() => setShowModelPicker(true)}
+            className="studio-btn-secondary py-1.5 px-3"
+            title="Switch active generation model"
           >
-            <RefreshCw className="w-4 h-4" />
+            <Cpu className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+            <span className="max-w-[120px] truncate">{selectedModel.name}</span>
           </button>
 
-          {/* Fullscreen Toggle */}
+          <button
+            onClick={handleReload}
+            className="studio-btn-secondary p-2"
+            title="Reload Studio"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+          </button>
+
           <button
             onClick={() => setIsFullscreen(!isFullscreen)}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl shadow-sm transition-all cursor-pointer"
+            className="studio-btn-primary py-1.5 px-3"
           >
             {isFullscreen ? (
               <>
                 <Minimize2 className="w-3.5 h-3.5" />
-                <span>Exit Fullscreen</span>
+                <span>Exit</span>
               </>
             ) : (
               <>
@@ -302,9 +264,9 @@ export const PresentationStudioView: React.FC = () => {
         </div>
       </div>
 
-      {/* Main Studio Work Area: 100% Full Width & Height */}
+      {/* Main Studio Work Area */}
       <div
-        className={`bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs relative flex flex-col ${
+        className={`studio-card overflow-hidden relative flex flex-col ${
           isFullscreen
             ? 'flex-1 h-[calc(100vh-75px)]'
             : 'flex-1 min-h-0 w-full h-full'
@@ -312,14 +274,14 @@ export const PresentationStudioView: React.FC = () => {
       >
         {/* Loading Overlay */}
         {isIframeLoading && (
-          <div className="absolute inset-0 bg-white/95 backdrop-blur-2xs z-10 flex flex-col items-center justify-center gap-3">
-            <div className="w-10 h-10 border-3 border-indigo-600 border-t-transparent rounded-full animate-spin" />
+          <div className="absolute inset-0 bg-white/95 backdrop-blur-xs z-10 flex flex-col items-center justify-center gap-3 dark:bg-slate-950/95">
+            <div className="w-9 h-9 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin dark:border-indigo-400" />
             <div className="text-center">
-              <p className="text-sm font-bold text-slate-800">
+              <p className="text-sm font-bold text-[#172554] dark:text-white">
                 {currentTab === 'create' ? 'Loading AI Slide & Doc Studio...' : 'Loading Your Presentations...'}
               </p>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Connecting to slide microservice with {selectedModel.name}
+              <p className="text-xs text-slate-500 mt-0.5 dark:text-slate-400">
+                Connecting with {selectedModel.name}
               </p>
             </div>
           </div>
@@ -327,21 +289,21 @@ export const PresentationStudioView: React.FC = () => {
 
         {/* Offline Fallback */}
         {status.status === 'offline' && (
-          <div className="absolute top-4 left-4 right-4 z-20 bg-rose-50 border border-rose-200 rounded-xl p-4 flex items-center justify-between gap-4 shadow-sm">
+          <div className="absolute top-4 left-4 right-4 z-20 bg-rose-50 border border-rose-200 rounded-xl p-4 flex items-center justify-between gap-4 shadow-sm dark:bg-rose-950/90 dark:border-rose-500/30">
             <div className="flex items-center gap-3">
-              <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
+              <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 dark:text-rose-400" />
               <div>
-                <p className="text-xs font-bold text-rose-800">
-                  Slide Studio engine is currently starting up...
+                <p className="text-xs font-bold text-rose-800 dark:text-rose-200">
+                  Slide Studio engine is currently offline or starting up
                 </p>
-                <p className="text-[11px] text-rose-600">
-                  Click 'Retry Connection' below to reload once initialized.
+                <p className="text-[11px] text-rose-600 dark:text-rose-300">
+                  Click Retry Connection to reconnect once initialized.
                 </p>
               </div>
             </div>
             <button
               onClick={handleReload}
-              className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold rounded-lg transition-all"
+              className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold rounded-xl transition-all"
             >
               Retry Connection
             </button>
@@ -353,7 +315,7 @@ export const PresentationStudioView: React.FC = () => {
           key={iframeKey}
           src={currentTab === 'create' ? PRESENTON_UPLOAD_URL : PRESENTON_DASHBOARD_URL}
           title="AuraAI Slide & Doc Studio"
-          className="w-full h-full border-0 flex-1"
+          className="w-full h-full border-0 flex-1 bg-white"
           onLoad={() => {
             setIsIframeLoading(false);
             try {
@@ -372,23 +334,37 @@ export const PresentationStudioView: React.FC = () => {
       </div>
 
       {/* Model Switcher Dialog */}
+      <AnimatePresence>
       {showModelPicker && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 rounded-2xl p-5 max-w-md w-full shadow-xl space-y-4">
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          onClick={() => setShowModelPicker(false)}
+          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 dark:bg-black/70"
+        >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96, y: 10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 10 }}
+            transition={springTransition}
+            onClick={(e) => e.stopPropagation()}
+            className="studio-card p-5 max-w-md w-full shadow-2xl space-y-4"
+          >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Cpu className="w-5 h-5 text-indigo-600" />
-                <h3 className="font-bold text-slate-900 text-sm">Select Active Generation Model</h3>
+                <Cpu className="w-4.5 h-4.5 text-indigo-600 dark:text-indigo-400" />
+                <h3 className="font-bold text-[#172554] text-sm dark:text-white">Select Generation Model</h3>
               </div>
               <button
                 onClick={() => setShowModelPicker(false)}
-                className="p-1 hover:bg-slate-100 rounded-lg text-slate-500"
+                className="p-1.5 hover:bg-slate-100 rounded-xl text-slate-500 dark:hover:bg-slate-800 dark:text-slate-400"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <p className="text-xs text-slate-500">
-              Pick any model from Explore Models. The Slide Studio will automatically use this model without asking for API keys.
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Pick a model for Slide & Doc generation.
             </p>
 
             <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
@@ -398,21 +374,24 @@ export const PresentationStudioView: React.FC = () => {
                   onClick={() => handleSelectModel(m)}
                   className={`p-3 rounded-xl border text-xs cursor-pointer transition-all flex items-center justify-between ${
                     selectedModel.id === m.id
-                      ? 'border-indigo-600 bg-indigo-50/50 font-semibold'
-                      : 'border-slate-200 hover:border-slate-300 bg-white'
+                      ? 'border-indigo-500 bg-indigo-50/60 font-semibold dark:bg-indigo-500/15 dark:border-indigo-400'
+                      : 'border-[#E2E8F0] hover:border-slate-300 bg-white dark:border-slate-800 dark:bg-slate-950/60 dark:hover:border-slate-700'
                   }`}
                 >
                   <div>
-                    <p className="font-bold text-slate-800">{m.name}</p>
-                    <p className="text-[10px] text-slate-400 capitalize">{m.provider} {m.isLocal ? '• Local Ollama' : '• Cloud Inference'}</p>
+                    <p className="font-bold text-slate-800 dark:text-slate-100">{m.name}</p>
+                    <p className="text-[10px] text-slate-400 capitalize dark:text-slate-500">
+                      {m.provider} {m.isLocal ? '• Local Ollama' : '• Cloud Inference'}
+                    </p>
                   </div>
-                  {selectedModel.id === m.id && <Check className="w-4 h-4 text-indigo-600" />}
+                  {selectedModel.id === m.id && <Check className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />}
                 </div>
               ))}
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 };

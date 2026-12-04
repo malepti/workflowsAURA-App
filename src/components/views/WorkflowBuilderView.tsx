@@ -9,6 +9,7 @@ import {
 import confetti from 'canvas-confetti';
 import { useApp } from '../../context/AppContext';
 import { getApiBase } from '../../lib/apiConfig';
+import { AnimatedTabs, StatusPulse } from '../ui/MotionPrimitives';
 
 export interface WorkflowNode {
   id: string;
@@ -693,87 +694,73 @@ export const WorkflowBuilderView: React.FC = () => {
 
     return (
       <div
-        className={`flex flex-col bg-slate-50 transition-all ${
+        className={`flex flex-col bg-[#F8FAFF] dark:bg-[#0B1120] transition-colors ${
           isFullscreen
             ? 'fixed inset-0 z-50 p-2 bg-slate-900'
-            : 'flex-1 h-full min-h-0 w-full p-2.5 sm:p-3 overflow-hidden flex flex-col gap-2.5'
+            : 'flex-1 h-full min-h-0 w-full p-3 sm:p-4 overflow-hidden flex flex-col gap-3'
         }`}
       >
         {/* Compact Header Bar */}
-        <div className="bg-white border border-slate-200 rounded-xl px-4 py-2 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-2.5 shrink-0">
+        <div className="studio-card px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-sm shrink-0">
-              <Server className="w-5 h-5" />
+            <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shrink-0 dark:bg-indigo-500/15 dark:border-indigo-500/25 dark:text-indigo-400">
+              <Server className="w-4.5 h-4.5" />
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-lg font-bold text-slate-900 tracking-tight">workflowsAURA</h1>
-                <span className="px-2.5 py-0.5 text-[10px] font-extrabold rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 uppercase tracking-wider">
-                  AuraAI Workflows Studio
-                </span>
-                <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  <span>AuraAI Engine Online (UI: 3000 | API: 7860)</span>
+                <h1 className="text-base font-bold text-[#172554] tracking-tight dark:text-white">workflowsAURA</h1>
+                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px] font-semibold rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+                  <StatusPulse status={langflowOnline === false ? 'offline' : 'online'} size="sm" />
+                  <span>{langflowOnline === false ? 'Engine Offline' : 'Engine Online (3000 | 7860)'}</span>
                 </span>
               </div>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Official AuraAI visual multi-agent graph builder • Connected to workflowsAURA microservice proxy
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Visual multi-agent graph builder • Connected to workflowsAURA microservice
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap">
-            {/* View Switcher: Canvas vs Studio */}
-            <div className="flex items-center p-1 bg-slate-100 rounded-xl border border-slate-200">
-              <button
-                type="button"
-                onClick={() => setViewMode('builder')}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all cursor-pointer"
-              >
-                <GitFork className="w-3.5 h-3.5 text-indigo-600" />
-                <span>workflowsAURA Canvas</span>
-              </button>
-              <button
-                type="button"
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-600 shadow-2xs cursor-default"
-              >
-                <Server className="w-3.5 h-3.5" />
-                <span>AuraAI Workflows Studio</span>
-              </button>
-            </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <AnimatedTabs
+              layoutId="workflows-mode-embedded"
+              size="sm"
+              tabs={[
+                { id: 'builder', label: 'Canvas', icon: <GitFork className="w-3.5 h-3.5" /> },
+                { id: 'embedded_langflow', label: 'Workflows Studio', icon: <Server className="w-3.5 h-3.5" /> }
+              ]}
+              activeTab={viewMode}
+              onChange={(id) => setViewMode(id as any)}
+            />
 
-            {/* Check / Reload Status */}
             <button
               type="button"
               onClick={checkLangflowStatus}
               disabled={isCheckingLangflow}
-              className="p-2 text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 border border-slate-200 rounded-xl transition-all cursor-pointer"
+              className="studio-btn-secondary p-2"
               title="Refresh Service Status"
             >
-              <RefreshCw className={`w-4 h-4 ${isCheckingLangflow ? 'animate-spin text-indigo-600' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 ${isCheckingLangflow ? 'animate-spin text-indigo-600 dark:text-indigo-400' : ''}`} />
             </button>
 
-            {/* Open in New Tab */}
             <a
               href={targetUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 border border-slate-200 text-xs font-semibold rounded-xl transition-all cursor-pointer"
+              className="studio-btn-secondary py-1.5 px-3"
             >
-              <Globe className="w-3.5 h-3.5 text-indigo-600" />
-              <span>Open in New Tab</span>
+              <Globe className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+              <span>Open Tab</span>
             </a>
 
-            {/* Fullscreen Toggle */}
             <button
               type="button"
               onClick={() => setIsFullscreen(!isFullscreen)}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl shadow-sm transition-all cursor-pointer"
+              className="studio-btn-primary py-1.5 px-3"
             >
               {isFullscreen ? (
                 <>
                   <Minimize2 className="w-3.5 h-3.5" />
-                  <span>Exit Fullscreen</span>
+                  <span>Exit</span>
                 </>
               ) : (
                 <>
@@ -787,46 +774,46 @@ export const WorkflowBuilderView: React.FC = () => {
 
         {/* 100% Screen Height Fitting Microservice Frame */}
         <div
-          className={`bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs relative flex flex-col ${
+          className={`studio-card overflow-hidden relative flex flex-col ${
             isFullscreen
               ? 'flex-1 h-[calc(100vh-75px)]'
               : 'flex-1 min-h-0 w-full h-full'
           }`}
         >
           {isLocalhost && langflowOnline === false ? (
-            <div className="flex-1 w-full h-full min-h-0 rounded-xl border border-dashed border-slate-300 bg-gradient-to-b from-slate-50 to-white flex flex-col items-center justify-center p-8 text-center">
-              <div className="w-16 h-16 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center mb-4 shadow-sm">
-                <Server className="w-8 h-8 text-amber-600" />
+            <div className="flex-1 w-full h-full min-h-0 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 flex flex-col items-center justify-center p-8 text-center dark:border-slate-700 dark:bg-slate-900/50">
+              <div className="w-14 h-14 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center mb-4 dark:bg-amber-500/15 dark:border-amber-500/30">
+                <Server className="w-7 h-7 text-amber-600 dark:text-amber-400" />
               </div>
-              <h4 className="text-base font-bold text-slate-900 mb-2">
+              <h4 className="text-base font-bold text-[#172554] mb-2 dark:text-white">
                 AuraAI Workflows Microservice is Not Running on Port 7860
               </h4>
-              <p className="text-xs text-slate-600 max-w-md mb-6 leading-relaxed">
-                The local AuraAI Workflows microservice daemon is currently not running on <code className="bg-slate-100 text-indigo-700 font-mono px-1.5 py-0.5 rounded text-xs font-semibold">http://localhost:7860</code>.
-                You can design multi-agent workflows immediately using the native visual canvas, or start the AuraAI Workflows service in your terminal.
+              <p className="text-xs text-slate-600 max-w-md mb-6 leading-relaxed dark:text-slate-400">
+                The local AuraAI Workflows daemon is currently not responding on <code className="bg-slate-100 text-indigo-700 font-mono px-1.5 py-0.5 rounded text-xs font-semibold dark:bg-slate-800 dark:text-indigo-300">http://localhost:7860</code>.
+                Switch to the native visual canvas immediately, or start the microservice in your terminal.
               </p>
 
               <div className="flex flex-wrap items-center justify-center gap-3 mb-6">
                 <button
                   type="button"
                   onClick={() => setViewMode('builder')}
-                  className="flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl shadow-md shadow-indigo-600/20 transition-all cursor-pointer"
+                  className="studio-btn-primary py-2.5 px-5"
                 >
                   <GitFork className="w-4 h-4" />
-                  Switch to Native workflowsAURA Canvas
+                  Switch to Native Canvas
                 </button>
                 <button
                   type="button"
                   onClick={checkLangflowStatus}
                   disabled={isCheckingLangflow}
-                  className="flex items-center gap-2 px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold rounded-xl shadow-xs transition-all cursor-pointer"
+                  className="studio-btn-secondary py-2.5 px-4"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${isCheckingLangflow ? 'animate-spin text-indigo-600' : ''}`} />
                   Retry Connection
                 </button>
               </div>
 
-              <div className="bg-slate-900 text-slate-200 rounded-xl p-3.5 max-w-md w-full text-left font-mono text-xs border border-slate-800 shadow-sm">
+              <div className="bg-slate-950 text-slate-200 rounded-xl p-3.5 max-w-md w-full text-left font-mono text-xs border border-slate-800">
                 <div className="text-[11px] text-slate-400 mb-1 font-sans font-medium">To run LangFlow locally:</div>
                 <div className="text-emerald-400 select-all">powershell -ExecutionPolicy Bypass -File .\start_langflow.ps1</div>
               </div>
@@ -835,7 +822,7 @@ export const WorkflowBuilderView: React.FC = () => {
             <iframe
               src={targetUrl}
               title="LangFlow Studio Microservice"
-              className="w-full h-full border-0 flex-1 min-h-0"
+              className="w-full h-full border-0 flex-1 min-h-0 bg-white"
             />
           )}
         </div>
@@ -844,60 +831,46 @@ export const WorkflowBuilderView: React.FC = () => {
   }
 
   return (
-    <div className="flex-1 bg-[#F8FAFF] text-slate-800 h-full min-h-0 overflow-y-auto p-4 md:p-6 flex flex-col relative">
+    <div className="flex-1 bg-[#F8FAFF] text-slate-800 h-full min-h-0 overflow-y-auto p-4 md:p-6 flex flex-col relative dark:bg-[#0B1120] dark:text-slate-100">
       {/* Header section */}
       <div className="max-w-7xl mx-auto w-full space-y-6 flex-1 flex flex-col">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-5 dark:border-slate-800">
           <div>
-            <div className="flex items-center gap-2 text-indigo-600 text-xs font-semibold uppercase tracking-wider mb-1">
-              <GitFork className="w-4 h-4 text-indigo-600" />
-              AuraAI Multi-Agent Flow Studio
+            <div className="flex items-center gap-2 text-indigo-600 text-xs font-semibold mb-1 dark:text-indigo-400">
+              <GitFork className="w-4 h-4" />
+              <span>Multi-Agent Flow Studio</span>
             </div>
-            <h1 className="text-2xl md:text-3xl font-bold text-slate-900 tracking-tight flex items-center gap-3">
+            <h1 className="text-2xl font-bold text-[#172554] tracking-tight flex items-center gap-3 dark:text-white">
               workflowsAURA
-              <span className="text-xs bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full border border-emerald-200 font-medium flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                AuraAI Workflows Engine Ready (Port 7860/8000)
+              <span className="text-[11px] bg-emerald-50 text-emerald-700 px-2.5 py-0.5 rounded-full font-semibold flex items-center gap-1.5 dark:bg-emerald-500/15 dark:text-emerald-300">
+                <StatusPulse status="online" size="sm" />
+                Engine Ready
               </span>
             </h1>
-            <p className="text-sm text-slate-500 mt-1">
-              Drag, reorder, move nodes freely, edit code parameters, and connect AI Agents, PostgreSQL DB tools, WhatsApp Cloud APIs, and Gmail integrations.
+            <p className="text-xs sm:text-sm text-slate-500 mt-1 dark:text-slate-400">
+              Drag, reorder, edit parameters, and connect AI agents, PostgreSQL tools, and cloud APIs.
             </p>
           </div>
 
           {/* Action Buttons & View Mode Tabs */}
-          <div className="flex flex-col sm:flex-row items-end sm:items-center gap-3">
-            <div className="flex items-center p-1 bg-slate-200/70 rounded-xl border border-slate-300/60 shadow-inner">
-              <button
-                onClick={() => setViewMode('builder')}
-                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                  viewMode === 'builder'
-                    ? 'bg-white text-indigo-700 shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <GitFork className="w-3.5 h-3.5 text-indigo-600" />
-                workflowsAURA Canvas
-              </button>
-              <button
-                onClick={() => setViewMode('embedded_langflow')}
-                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                  (viewMode as string) === 'embedded_langflow'
-                    ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <Server className="w-3.5 h-3.5" />
-                AuraAI Workflows Studio
-              </button>
-            </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <AnimatedTabs
+              layoutId="workflows-mode-builder"
+              size="sm"
+              tabs={[
+                { id: 'builder', label: 'Canvas', icon: <GitFork className="w-3.5 h-3.5" /> },
+                { id: 'embedded_langflow', label: 'Workflows Studio', icon: <Server className="w-3.5 h-3.5" /> }
+              ]}
+              activeTab={viewMode}
+              onChange={(id) => setViewMode(id as any)}
+            />
 
             <button
               onClick={() => setIsPaletteOpen(true)}
-              className="flex items-center gap-2 px-4 py-2.5 bg-white hover:bg-slate-50 text-indigo-600 border border-slate-200 text-xs font-semibold rounded-xl transition-all shadow-sm"
+              className="studio-btn-secondary py-2 px-3.5 text-indigo-600 dark:text-indigo-400"
             >
-              <Plus className="w-4 h-4 text-indigo-600" />
-              Add Node to Canvas
+              <Plus className="w-4 h-4" />
+              Add Node
             </button>
 
             <button

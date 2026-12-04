@@ -69,6 +69,8 @@ async def list_openai_models():
 
 from app.core.cache import prompt_cache
 from app.core.context_optimizer import context_optimizer
+from app.core.guardrails import guardrail_engine, StreamingOutputGuardrail
+from app.core.load_balancer import llm_load_balancer
 
 @router.post("/chat/completions")
 async def create_chat_completion(
@@ -82,6 +84,15 @@ async def create_chat_completion(
         role = msg.role.capitalize()
         content = msg.content if isinstance(msg.content, str) else str(msg.content)
         prompt_content += f"{role}: {content}\n"
+
+    # Input Guardrail (Pre-Cache & Pre-LLM)
+    guard_res = guardrail_engine.inspect_input(prompt_content, profile="chat")
+    if not guard_res.allowed:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=guard_res.blocked_reason or "Request blocked by safety guardrail.",
+        )
+    prompt_content = guard_res.sanitized_text
 
     # Check Semantic Cache for Instant 0-Cost Cache Hit
     cached_reply = await prompt_cache.get_cached_response(prompt_content, request.model)
@@ -140,66 +151,52 @@ async def create_chat_completion(
     if request.stream:
         async def stream_generator():
             full_response = ""
+            out_guard = StreamingOutputGuardrail(guardrail_engine, profile="chat")
             try:
                 if is_local_ollama:
-                    ollama_model_tag = "qwen2.5-coder:32b" if "qwen" in request.model else "llama3"
-                    async with httpx.AsyncClient() as client:
-                        ollama_req = {
-                            "model": ollama_model_tag,
-                            "prompt": prompt_content,
-                            "stream": True
-                        }
-                        async with client.stream('POST', f"{settings.OLLAMA_BASE_URL}/api/generate", json=ollama_req, timeout=60.0) as r:
-                            if r.status_code != 200:
-                                chunk_payload = {
-                                    "id": completion_id,
-                                    "object": "chat.completion.chunk",
-                                    "created": created_timestamp,
-                                    "model": request.model,
-                                    "choices": [{"index": 0, "delta": {"content": f"[Error: Ollama returned status {r.status_code}]"}, "finish_reason": "error"}]
-                                }
-                                yield f"data: {json.dumps(chunk_payload)}\n\n"
-                            else:
-                                async for line in r.aiter_lines():
-                                    if line:
-                                        data = json.loads(line)
-                                        chunk = data.get("response", "")
-                                        full_response += chunk
-                                        chunk_payload = {
-                                            "id": completion_id,
-                                            "object": "chat.completion.chunk",
-                                            "created": created_timestamp,
-                                            "model": request.model,
-                                            "choices": [{"index": 0, "delta": {"content": chunk}, "finish_reason": None}]
-                                        }
-                                        yield f"data: {json.dumps(chunk_payload)}\n\n"
-                elif request.model.startswith("gemini"):
-                    if not settings.GEMINI_API_KEY:
-                        chunk_payload = {
-                            "id": completion_id,
-                            "object": "chat.completion.chunk",
-                            "created": created_timestamp,
-                            "model": request.model,
-                            "choices": [{"index": 0, "delta": {"content": "[Error: Server GEMINI_API_KEY not configured]"}, "finish_reason": "error"}]
-                        }
-                        yield f"data: {json.dumps(chunk_payload)}\n\n"
-                    else:
-                        client = genai.Client(api_key=settings.GEMINI_API_KEY)
-                        response = await client.aio.models.generate_content_stream(
-                            model=request.model,
-                            contents=prompt_content,
-                        )
-                        async for chunk in response:
-                            text = chunk.text or ""
-                            full_response += text
+                    async for piece in llm_load_balancer.stream_local_with_failover(request.model, prompt_content, timeout_sec=60.0):
+                        safe_piece = out_guard.process_chunk(piece)
+                        if safe_piece:
+                            full_response += safe_piece
                             chunk_payload = {
                                 "id": completion_id,
                                 "object": "chat.completion.chunk",
                                 "created": created_timestamp,
                                 "model": request.model,
-                                "choices": [{"index": 0, "delta": {"content": text}, "finish_reason": None}]
+                                "choices": [{"index": 0, "delta": {"content": safe_piece}, "finish_reason": None}]
                             }
                             yield f"data: {json.dumps(chunk_payload)}\n\n"
+                elif request.model.startswith("gemini"):
+                    async for evt_type, payload_text in llm_load_balancer.stream_gemini_with_failover(
+                        api_key=settings.GEMINI_API_KEY or "",
+                        requested_model=request.model,
+                        contents=prompt_content,
+                        fallback_ollama_prompt=prompt_content,
+                    ):
+                        safe_piece = payload_text if evt_type == "failover" else out_guard.process_chunk(payload_text)
+                        if safe_piece:
+                            if evt_type != "failover":
+                                full_response += safe_piece
+                            chunk_payload = {
+                                "id": completion_id,
+                                "object": "chat.completion.chunk",
+                                "created": created_timestamp,
+                                "model": request.model,
+                                "choices": [{"index": 0, "delta": {"content": safe_piece}, "finish_reason": None}]
+                            }
+                            yield f"data: {json.dumps(chunk_payload)}\n\n"
+
+                tail = out_guard.flush()
+                if tail:
+                    full_response += tail
+                    chunk_payload = {
+                        "id": completion_id,
+                        "object": "chat.completion.chunk",
+                        "created": created_timestamp,
+                        "model": request.model,
+                        "choices": [{"index": 0, "delta": {"content": tail}, "finish_reason": None}]
+                    }
+                    yield f"data: {json.dumps(chunk_payload)}\n\n"
             except Exception as e:
                 chunk_payload = {
                     "id": completion_id,
@@ -243,32 +240,27 @@ async def create_chat_completion(
         full_response = ""
         try:
             if is_local_ollama:
-                ollama_model_tag = resolve_ollama_model(request.model)
-                async with httpx.AsyncClient() as client:
-                    resp = await client.post(
-                        f"{settings.OLLAMA_BASE_URL}/api/generate",
-                        json={"model": ollama_model_tag, "prompt": prompt_content, "stream": False},
-                        timeout=60.0
-                    )
-                    if resp.status_code == 200:
-                        full_response = resp.json().get("response", "")
-                    elif resp.status_code == 404:
-                        full_response = f"[Error: Ollama model '{ollama_model_tag}' not found. Please run 'ollama pull {ollama_model_tag}']"
-                    else:
-                        full_response = f"[Error: Ollama API status {resp.status_code}]"
-
-
+                pieces = []
+                async for piece in llm_load_balancer.stream_local_with_failover(request.model, prompt_content, timeout_sec=60.0):
+                    pieces.append(piece)
+                full_response = "".join(pieces)
             elif request.model.startswith("gemini") and settings.GEMINI_API_KEY:
-                client = genai.Client(api_key=settings.GEMINI_API_KEY)
-                resp = await client.aio.models.generate_content(
-                    model=request.model,
-                    contents=prompt_content
-                )
-                full_response = resp.text or ""
+                pieces = []
+                async for evt_type, payload_text in llm_load_balancer.stream_gemini_with_failover(
+                    api_key=settings.GEMINI_API_KEY,
+                    requested_model=request.model,
+                    contents=prompt_content,
+                    fallback_ollama_prompt=prompt_content,
+                ):
+                    if evt_type == "chunk":
+                        pieces.append(payload_text)
+                full_response = "".join(pieces)
             else:
                 full_response = f"Echo response for model {request.model}"
         except Exception as e:
             full_response = f"[Error: {str(e)}]"
+
+        full_response, _ = guardrail_engine.sanitize_output(full_response, profile="chat")
 
         completion_tokens = math.ceil(len(full_response) / 4)
         total_tokens = prompt_tokens + completion_tokens

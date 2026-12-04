@@ -112,15 +112,53 @@ async def _fetch_google_news(query: str):
         print(f"Google News notice: {e}")
     return blocks, sources
 
-async def perform_web_search(query: str) -> Optional[Dict[str, Any]]:
+async def _fetch_tavily(query: str, api_key: str):
+    try:
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            resp = await client.post(
+                "https://api.tavily.com/search",
+                json={
+                    "api_key": api_key,
+                    "query": query,
+                    "search_depth": "advanced",
+                    "max_results": 5,
+                    "include_answer": True,
+                },
+            )
+            if resp.status_code == 200:
+                data = resp.json()
+                blocks = []
+                sources = []
+                if data.get("answer"):
+                    blocks.append(f"Tavily Direct Research Summary:\n{data['answer']}")
+                for item in data.get("results", [])[:5]:
+                    t = item.get("title", "")
+                    s = item.get("content", "")
+                    l = item.get("url", "")
+                    blocks.append(f"Title: {t}\nContent: {s}\nURL: {l}")
+                    domain = urlparse(l).netloc if l else "tavily.com"
+                    sources.append({"title": t, "url": l, "snippet": s[:240], "domain": domain, "sourceType": "tavily_deep_search"})
+                return blocks, sources
+    except Exception as e:
+        print(f"Tavily search note: {e}")
+    return [], []
+
+
+async def perform_web_search(query: str, user_id: str = "guest_user_default") -> Optional[Dict[str, Any]]:
     """
-    Perform real-time concurrent live web search using Serper (if key set),
-    DuckDuckGo Live Web Crawler, and Google News RSS.
+    Perform real-time concurrent live web search using Tavily plugin (if enabled),
+    Serper (if key set), DuckDuckGo Live Web Crawler, and Google News RSS.
     """
+    from app.core.plugin_store import get_active_plugin_config
+
+    tavily_cfg = await get_active_plugin_config(user_id, "plug_tavily")
+    tavily_key = (tavily_cfg or {}).get("apiKey") or os.getenv("TAVILY_API_KEY")
     serper_api_key = os.getenv("SERPER_API_KEY")
     tasks = []
-    
-    if serper_api_key:
+
+    if tavily_key:
+        tasks.append(_fetch_tavily(query, tavily_key))
+    elif serper_api_key:
         tasks.append(_fetch_serper(query, serper_api_key))
     else:
         tasks.append(_fetch_duckduckgo(query))

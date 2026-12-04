@@ -29,7 +29,7 @@ async def signup(user_in: UserCreate, db: AsyncSession = Depends(get_db)):
         if result.scalar_one_or_none():
             raise HTTPException(status_code=400, detail="Email already registered")
             
-        hashed_pw = get_password_hash(user_in.password[:72])
+        hashed_pw = get_password_hash(user_in.password)
         
         user_id = str(uuid.uuid4())
         # Create User
@@ -58,7 +58,7 @@ async def signup(user_in: UserCreate, db: AsyncSession = Depends(get_db)):
         raise
     except Exception as e:
         print(f"Signup exception: {e}")
-        raise HTTPException(status_code=500, detail=f"Signup error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Registration failed. Please try again later.")
 
 
 
@@ -72,6 +72,9 @@ async def login(credentials: LoginRequest, db: AsyncSession = Depends(get_db)):
         
     if not verify_password(credentials.password, str(user.hashed_password)):
         raise HTTPException(status_code=401, detail="Invalid email or password")
+
+    if getattr(user, "is_active", True) is False:
+        raise HTTPException(status_code=403, detail="Account is suspended. Contact an administrator.")
         
     # Generate Session Token
     token = secrets.token_urlsafe(32)

@@ -34,10 +34,20 @@ import {
   FolderTree,
   GitCommit,
   ShieldCheck,
-  Folder
+  Folder,
+  Ticket,
+  Send
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { getApiBase } from '../../lib/apiConfig';
+import { motion, AnimatePresence } from 'motion/react';
+import {
+  AnimatedTabs,
+  AnimatedScoreRing,
+  StatusPulse,
+  SkeletonBlock,
+  easeTransition
+} from '../ui/MotionPrimitives';
 
 interface IssueItem {
   id: string;
@@ -196,6 +206,9 @@ export const CodeReviewAgentView: React.FC = () => {
   const [report, setReport] = useState<ReviewReport | null>(null);
   const [severityFilter, setSeverityFilter] = useState<'all' | 'critical' | 'high' | 'medium' | 'low'>('all');
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [collapsedIssueIds, setCollapsedIssueIds] = useState<Record<string, boolean>>({});
+  const toggleIssueCollapse = (id: string) =>
+    setCollapsedIssueIds((prev) => ({ ...prev, [id]: !prev[id] }));
 
   const handleSelectSamplePR = (sample: typeof SAMPLE_PRS[0]) => {
     setSourceType('diff');
@@ -649,6 +662,55 @@ export const CodeReviewAgentView: React.FC = () => {
     startNewChat(prompt);
   };
 
+  const handleCreateIssueTicket = async (issue: IssueItem) => {
+    try {
+      const apiBase = getApiBase();
+      const token = localStorage.getItem('auraai_token');
+      const res = await fetch(`${apiBase}/api/v1/plugins/actions/create-issue`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          title: issue.title,
+          description: `${issue.description}\n\nLine: ${issue.line || '-'}\nFix: ${issue.suggestedFix || 'N/A'}`,
+          severity: issue.severity,
+          filename: issue.file,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Issue creation failed');
+      addToast(`Created ${data.provider} ticket cleanly!`, 'success');
+    } catch (err: any) {
+      addToast(err.message || 'Configure Jira / Linear in Plugins first.', 'warning');
+    }
+  };
+
+  const handleNotifySlackReport = async () => {
+    if (!report) return;
+    try {
+      const apiBase = getApiBase();
+      const token = localStorage.getItem('auraai_token');
+      const res = await fetch(`${apiBase}/api/v1/plugins/actions/notify-slack`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          title: `Code Review Report: ${filename} (Score ${report.healthScore}/100)`,
+          summary: `${report.verdict}\nCritical: ${report.metrics.criticalCount} | High: ${report.metrics.highCount} | Medium: ${report.metrics.mediumCount}`,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Slack alert failed');
+      addToast('Code Review summary sent to Slack/Webhook!', 'success');
+    } catch (err: any) {
+      addToast(err.message || 'Configure Slack Webhook in Plugins first.', 'warning');
+    }
+  };
+
   const handleExportMarkdown = () => {
     if (!report) return;
     let md = `# Code Review Report: ${filename}\n`;
@@ -689,112 +751,91 @@ export const CodeReviewAgentView: React.FC = () => {
     switch (severity) {
       case 'critical':
         return (
-          <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/10 border border-rose-500/30 px-2 py-0.5 text-[11px] font-semibold text-rose-400">
-            <AlertTriangle className="h-3 w-3 text-rose-500" /> Critical
+          <span className="inline-flex items-center gap-1 rounded-md bg-rose-50 border border-rose-200 px-2 py-0.5 text-[11px] font-semibold text-rose-700 dark:bg-rose-500/15 dark:border-rose-500/30 dark:text-rose-300">
+            <AlertTriangle className="h-3 w-3 text-rose-600 dark:text-rose-400" /> Critical
           </span>
         );
       case 'high':
         return (
-          <span className="inline-flex items-center gap-1 rounded-full bg-orange-500/10 border border-orange-500/30 px-2 py-0.5 text-[11px] font-semibold text-orange-400">
-            <AlertCircle className="h-3 w-3 text-orange-500" /> High
+          <span className="inline-flex items-center gap-1 rounded-md bg-orange-50 border border-orange-200 px-2 py-0.5 text-[11px] font-semibold text-orange-700 dark:bg-orange-500/15 dark:border-orange-500/30 dark:text-orange-300">
+            <AlertCircle className="h-3 w-3 text-orange-600 dark:text-orange-400" /> High
           </span>
         );
       case 'medium':
         return (
-          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 text-[11px] font-semibold text-amber-400">
-            <Info className="h-3 w-3 text-amber-500" /> Medium
+          <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 border border-amber-200 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:bg-amber-500/15 dark:border-amber-500/30 dark:text-amber-300">
+            <Info className="h-3 w-3 text-amber-600 dark:text-amber-400" /> Medium
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/10 border border-blue-500/30 px-2 py-0.5 text-[11px] font-semibold text-blue-400">
-            <CheckCircle2 className="h-3 w-3 text-blue-400" /> Low
+          <span className="inline-flex items-center gap-1 rounded-md bg-blue-50 border border-blue-200 px-2 py-0.5 text-[11px] font-semibold text-blue-700 dark:bg-blue-500/15 dark:border-blue-500/30 dark:text-blue-300">
+            <CheckCircle2 className="h-3 w-3 text-blue-600 dark:text-blue-400" /> Low
           </span>
         );
     }
   };
 
   return (
-    <div className="flex-1 overflow-y-auto bg-gradient-to-b from-slate-50 via-[#F8FAFF] to-slate-100 p-4 sm:p-6 lg:p-8 space-y-6">
-      {/* Top Banner Card */}
-      <div className="relative overflow-hidden rounded-2xl bg-white border border-slate-200/80 p-5 sm:p-6 shadow-sm">
-        <div className="absolute top-0 right-0 -mr-16 -mt-16 w-72 h-72 rounded-full bg-gradient-to-br from-rose-500/10 via-indigo-500/10 to-transparent blur-3xl pointer-events-none" />
+    <div className="flex-1 overflow-y-auto bg-[#F8FAFF] p-4 sm:p-6 lg:p-8 dark:bg-[#0B1120]">
+      <div className="mx-auto max-w-7xl space-y-6">
+        {/* Clean Header */}
+        <div className="studio-card p-5 sm:p-6">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2 text-xs font-semibold text-indigo-600 mb-1 dark:text-indigo-400">
+                <ShieldAlert className="h-4 w-4" />
+                <span>AI Code Review & Security Agent</span>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+                  <StatusPulse status="online" size="sm" /> Ready
+                </span>
+              </div>
 
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 relative z-10">
-          <div>
-            <div className="flex items-center gap-2 mb-1.5">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-50 border border-rose-200/70 text-rose-700 text-[11px] font-semibold tracking-wide uppercase">
-                <ShieldAlert className="h-3 w-3 text-rose-600" />
-                AI Code Review & PR Security Agent
-              </span>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-medium">
-                <Zap className="h-3 w-3 text-emerald-600" /> Ready
-              </span>
+              <h1 className="text-2xl font-bold tracking-tight text-[#172554] dark:text-white">
+                Code Review Agent
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-2xl leading-relaxed dark:text-slate-400">
+                Inspect pull requests, git diffs, and repository files for security vulnerabilities, logic flaws, race conditions, and resource leaks.
+              </p>
             </div>
 
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-              Code Review Agent
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-2xl leading-relaxed">
-              Scan pull requests, git diffs, and local repository files for security vulnerabilities, logic flaws, race conditions, and performance bottlenecks.
-            </p>
-          </div>
-
-          {/* Quick Demo PR Buttons */}
-          <div className="flex flex-col items-start lg:items-end gap-1.5">
-            <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-              Quick Test Scenarios:
-            </span>
-            <div className="flex flex-wrap gap-2">
-              {SAMPLE_PRS.map(sample => (
-                <button
-                  key={sample.id}
-                  onClick={() => handleSelectSamplePR(sample)}
-                  className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-700 transition-all shadow-2xs"
-                >
-                  {sample.title.split(':')[0]}
-                </button>
-              ))}
+            {/* Quick Test Scenarios */}
+            <div className="flex flex-col items-start lg:items-end gap-1.5">
+              <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider dark:text-slate-500">
+                Sample Scenarios
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {SAMPLE_PRS.map((sample) => (
+                  <button
+                    key={sample.id}
+                    onClick={() => handleSelectSamplePR(sample)}
+                    className="studio-btn-secondary py-1.5 px-3 text-[11px]"
+                  >
+                    {sample.title.split(':')[0]}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         </div>
-      </div>
 
-      {/* Main Review Workspace Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Column: Input Source & Custom Prompts (5 cols) */}
-        <div className="lg:col-span-5 space-y-4">
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm space-y-4">
-            {/* Source Type Selector Tabs */}
-            <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl text-xs font-semibold text-slate-600">
-              <button
-                onClick={() => setSourceType('diff')}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg transition-all ${
-                  sourceType === 'diff' ? 'bg-white text-indigo-700 shadow-2xs' : 'hover:text-slate-900'
-                }`}
-              >
-                <GitPullRequest className="h-3.5 w-3.5" />
-                <span>Git Diff / PR</span>
-              </button>
-              <button
-                onClick={() => setSourceType('file')}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg transition-all ${
-                  sourceType === 'file' ? 'bg-white text-indigo-700 shadow-2xs' : 'hover:text-slate-900'
-                }`}
-              >
-                <FileCode className="h-3.5 w-3.5" />
-                <span>Local File</span>
-              </button>
-              <button
-                onClick={() => setSourceType('pr')}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg transition-all ${
-                  sourceType === 'pr' ? 'bg-white text-indigo-700 shadow-2xs font-bold' : 'hover:text-slate-900'
-                }`}
-              >
-                <Globe className="h-3.5 w-3.5" />
-                <span>Remote Git / PR</span>
-              </button>
-            </div>
+        {/* Main Review Workspace Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Left Column: Input Source & Custom Prompts (5 cols) */}
+          <div className="lg:col-span-5 space-y-4">
+            <div className="studio-card p-5 space-y-4">
+              {/* Source Type Selector Tabs */}
+              <AnimatedTabs
+                layoutId="code-review-source"
+                className="w-full grid grid-cols-3"
+                tabs={[
+                  { id: 'diff', label: 'Git Diff', icon: <GitPullRequest className="h-3.5 w-3.5" /> },
+                  { id: 'file', label: 'Local File', icon: <FileCode className="h-3.5 w-3.5" /> },
+                  { id: 'pr', label: 'Remote Git', icon: <Globe className="h-3.5 w-3.5" /> }
+                ]}
+                activeTab={sourceType}
+                onChange={(id) => setSourceType(id as 'diff' | 'file' | 'pr')}
+              />
 
             {/* Remote Git Repository & Private Repo Connector */}
             {sourceType === 'pr' && (
@@ -1575,8 +1616,8 @@ export const CodeReviewAgentView: React.FC = () => {
             {/* User Prompt & Focus Tool */}
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="text-[11px] font-semibold text-slate-700 flex items-center gap-1.5">
-                  <Sparkles className="h-3.5 w-3.5 text-indigo-600" />
+                <label className="text-[11px] font-semibold text-slate-700 flex items-center gap-1.5 dark:text-slate-300">
+                  <Sparkles className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
                   <span>Agent Review Instructions & Focus</span>
                 </label>
               </div>
@@ -1584,7 +1625,7 @@ export const CodeReviewAgentView: React.FC = () => {
                 value={userPrompt}
                 onChange={(e) => setUserPrompt(e.target.value)}
                 rows={2}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 focus:border-indigo-400 focus:outline-none placeholder:text-slate-400"
+                className="studio-input w-full px-3 py-2 text-xs"
                 placeholder="e.g. Focus on finding security vulnerabilities, authentication leaks, and negative credit race conditions..."
               />
 
@@ -1600,7 +1641,7 @@ export const CodeReviewAgentView: React.FC = () => {
                     key={focus}
                     type="button"
                     onClick={() => setUserPrompt(prev => prev ? `${prev}, ${focus}` : focus)}
-                    className="rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-600 px-2 py-0.5 text-[10px] font-medium transition-colors"
+                    className="rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-600 px-2 py-0.5 text-[10px] font-medium transition-colors dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-indigo-500/20 dark:hover:text-indigo-300"
                   >
                     + {focus}
                   </button>
@@ -1612,7 +1653,7 @@ export const CodeReviewAgentView: React.FC = () => {
             <button
               onClick={handleRunReview}
               disabled={isAnalyzing}
-              className="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-rose-600 via-indigo-600 to-indigo-700 py-3 text-xs font-semibold text-white shadow-md shadow-indigo-500/20 hover:shadow-lg hover:shadow-indigo-500/30 active:scale-[0.99] transition-all disabled:opacity-50"
+              className="studio-btn-primary w-full py-3 text-xs"
             >
               {isAnalyzing ? (
                 <>
@@ -1632,127 +1673,139 @@ export const CodeReviewAgentView: React.FC = () => {
         {/* Right Column: Review Report Dashboard & Findings (7 cols) */}
         <div className="lg:col-span-7 space-y-4">
           {!report && !isAnalyzing && (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-white/70 p-12 text-center space-y-4">
-              <div className="mx-auto w-14 h-14 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shadow-inner">
+            <div className="studio-card border-dashed p-12 text-center space-y-4">
+              <div className="mx-auto w-14 h-14 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 dark:bg-indigo-500/15 dark:border-indigo-500/30 dark:text-indigo-400">
                 <ShieldAlert className="h-7 w-7" />
               </div>
               <div className="max-w-md mx-auto">
-                <h3 className="text-base font-bold text-slate-800">
+                <h3 className="text-base font-bold text-[#172554] dark:text-white">
                   Code Review Agent Ready
                 </h3>
-                <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                  Select a sample scenario from above or paste your PR diff / local code, customize the review focus prompt, and click <strong>Execute Code Review Agent</strong>.
+                <p className="text-xs text-slate-500 mt-1.5 leading-relaxed dark:text-slate-400">
+                  Pick a quick scenario above or paste any code / PR diff on the left, refine the review instructions if needed, and run the semantic audit.
                 </p>
               </div>
             </div>
           )}
 
           {isAnalyzing && (
-            <div className="rounded-2xl border border-indigo-100 bg-white p-12 text-center space-y-4 shadow-sm animate-pulse">
-              <div className="mx-auto w-14 h-14 rounded-2xl bg-indigo-100 flex items-center justify-center text-indigo-600">
-                <RefreshCw className="h-7 w-7 animate-spin" />
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="studio-card p-6 sm:p-8 space-y-5"
+            >
+              <div className="flex items-center gap-3.5">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400">
+                  <RefreshCw className="h-5 w-5 animate-spin" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-[#172554] dark:text-white">
+                    Scanning for vulnerabilities, logic flaws & leaks...
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5 dark:text-slate-400">
+                    Evaluating control flow, OWASP patterns, and your custom criteria.
+                  </p>
+                </div>
               </div>
-              <div>
-                <h3 className="text-sm font-bold text-slate-900">
-                  Scanning for vulnerabilities, bugs & flaws...
-                </h3>
-                <p className="text-xs text-slate-500 mt-1">
-                  Parsing AST trees, OWASP heuristics, and prompt-directed criteria.
-                </p>
+              <div className="space-y-2.5">
+                <SkeletonBlock className="h-12 w-full" />
+                <SkeletonBlock className="h-24 w-full" />
+                <SkeletonBlock className="h-24 w-full" />
               </div>
-            </div>
+            </motion.div>
           )}
 
           {report && !isAnalyzing && (
-            <div className="space-y-4">
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={easeTransition}
+              className="space-y-4"
+            >
               {/* Executive Summary Card */}
-              <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+              <div className="studio-card p-5 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4 dark:border-slate-800">
                   <div className="flex items-center gap-4">
-                    {/* Score Circle */}
-                    <div
-                      className={`flex flex-col items-center justify-center w-16 h-16 rounded-2xl border-2 font-bold shadow-sm ${
-                        report.healthScore >= 80
-                          ? 'border-emerald-500 bg-emerald-50 text-emerald-700'
-                          : report.healthScore >= 60
-                          ? 'border-amber-500 bg-amber-50 text-amber-700'
-                          : 'border-rose-500 bg-rose-50 text-rose-700'
-                      }`}
-                    >
-                      <span className="text-xl leading-none">{report.healthScore}</span>
-                      <span className="text-[10px] uppercase tracking-wider font-semibold">Score</span>
-                    </div>
+                    <AnimatedScoreRing score={report.healthScore} size={76} strokeWidth={6} label="Score" />
 
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+                        <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wide dark:text-slate-400">
                           Audit Verdict
                         </span>
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                          className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
                             report.metrics.criticalCount > 0
-                              ? 'bg-rose-100 text-rose-800'
+                              ? 'bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30'
                               : report.metrics.highCount > 0
-                              ? 'bg-amber-100 text-amber-800'
-                              : 'bg-emerald-100 text-emerald-800'
+                              ? 'bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30'
+                              : 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30'
                           }`}
                         >
                           {report.metrics.criticalCount > 0 ? 'CRITICAL RISK' : report.metrics.highCount > 0 ? 'NEEDS CHANGES' : 'APPROVED'}
                         </span>
                       </div>
-                      <h3 className="text-sm font-bold text-slate-900 mt-0.5">
+                      <h3 className="text-sm font-bold text-[#172554] mt-1 dark:text-white">
                         {report.verdict}
                       </h3>
-                      <p className="text-xs text-slate-500 mt-0.5">
+                      <p className="text-xs text-slate-500 mt-0.5 dark:text-slate-400">
                         {report.summary}
                       </p>
                     </div>
                   </div>
 
                   {/* Export Report Button */}
-                  <div className="flex items-center gap-2 self-start sm:self-center">
+                  <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
                     <button
                       onClick={handleExportMarkdown}
-                      className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-indigo-600 transition-colors shadow-2xs"
+                      className="studio-btn-secondary"
                       title="Download Markdown Report"
                     >
                       <Download className="h-3.5 w-3.5" />
-                      <span>Export Report</span>
+                      <span>Export</span>
                     </button>
                   </div>
                 </div>
 
                 {/* Metrics Badges */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-center">
-                  <div className="rounded-xl bg-slate-50 border border-slate-100 p-2.5">
-                    <span className="block text-lg font-bold text-slate-900">{report.metrics.linesReviewed}</span>
-                    <span className="text-[11px] text-slate-500">Lines Scanned</span>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1 text-center">
+                  <div className="studio-surface p-2.5">
+                    <span className="block text-lg font-bold text-[#172554] tabular-nums dark:text-white">
+                      {report.metrics.linesReviewed}
+                    </span>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400">Lines Scanned</span>
                   </div>
-                  <div className="rounded-xl bg-rose-50/70 border border-rose-100 p-2.5">
-                    <span className="block text-lg font-bold text-rose-700">{report.metrics.criticalCount}</span>
-                    <span className="text-[11px] text-rose-600">Critical</span>
+                  <div className="rounded-xl bg-rose-50/70 border border-rose-100 p-2.5 dark:bg-rose-500/10 dark:border-rose-500/20">
+                    <span className="block text-lg font-bold text-rose-700 tabular-nums dark:text-rose-300">
+                      {report.metrics.criticalCount}
+                    </span>
+                    <span className="text-[11px] text-rose-600 dark:text-rose-400">Critical</span>
                   </div>
-                  <div className="rounded-xl bg-amber-50/70 border border-amber-100 p-2.5">
-                    <span className="block text-lg font-bold text-amber-700">{report.metrics.highCount}</span>
-                    <span className="text-[11px] text-amber-600">High Risk</span>
+                  <div className="rounded-xl bg-amber-50/70 border border-amber-100 p-2.5 dark:bg-amber-500/10 dark:border-amber-500/20">
+                    <span className="block text-lg font-bold text-amber-700 tabular-nums dark:text-amber-300">
+                      {report.metrics.highCount}
+                    </span>
+                    <span className="text-[11px] text-amber-600 dark:text-amber-400">High Risk</span>
                   </div>
-                  <div className="rounded-xl bg-indigo-50/70 border border-indigo-100 p-2.5">
-                    <span className="block text-lg font-bold text-indigo-700">{report.metrics.latencyMs}ms</span>
-                    <span className="text-[11px] text-indigo-600">Audit Latency</span>
+                  <div className="rounded-xl bg-indigo-50/70 border border-indigo-100 p-2.5 dark:bg-indigo-500/10 dark:border-indigo-500/20">
+                    <span className="block text-lg font-bold text-indigo-700 tabular-nums dark:text-indigo-300">
+                      {report.metrics.latencyMs}ms
+                    </span>
+                    <span className="text-[11px] text-indigo-600 dark:text-indigo-400">Audit Latency</span>
                   </div>
                 </div>
               </div>
 
               {/* Severity Filter Tabs */}
-              <div className="flex items-center justify-between gap-2 px-1">
-                <div className="flex items-center gap-1.5 text-xs">
-                  <Filter className="h-3.5 w-3.5 text-slate-400 mr-1" />
+              <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                  <Filter className="h-3.5 w-3.5 text-slate-400 mr-0.5" />
                   <button
                     onClick={() => setSeverityFilter('all')}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${
+                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors ${
                       severityFilter === 'all'
-                        ? 'bg-slate-900 text-white'
-                        : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+                        ? 'bg-[#172554] text-white dark:bg-indigo-500'
+                        : 'bg-white border border-[#E2E8F0] text-slate-600 hover:bg-slate-50 dark:bg-slate-900 dark:border-slate-800 dark:text-slate-300'
                     }`}
                   >
                     All ({report.issues.length})
@@ -1760,10 +1813,10 @@ export const CodeReviewAgentView: React.FC = () => {
                   {report.metrics.criticalCount > 0 && (
                     <button
                       onClick={() => setSeverityFilter('critical')}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${
+                      className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors ${
                         severityFilter === 'critical'
                           ? 'bg-rose-600 text-white'
-                          : 'bg-white border border-rose-200 text-rose-700 hover:bg-rose-50'
+                          : 'bg-white border border-rose-200 text-rose-700 hover:bg-rose-50 dark:bg-slate-900 dark:border-rose-500/30 dark:text-rose-300'
                       }`}
                     >
                       Critical ({report.metrics.criticalCount})
@@ -1772,10 +1825,10 @@ export const CodeReviewAgentView: React.FC = () => {
                   {report.metrics.highCount > 0 && (
                     <button
                       onClick={() => setSeverityFilter('high')}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${
+                      className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors ${
                         severityFilter === 'high'
                           ? 'bg-orange-600 text-white'
-                          : 'bg-white border border-orange-200 text-orange-700 hover:bg-orange-50'
+                          : 'bg-white border border-orange-200 text-orange-700 hover:bg-orange-50 dark:bg-slate-900 dark:border-orange-500/30 dark:text-orange-300'
                       }`}
                     >
                       High ({report.metrics.highCount})
@@ -1784,10 +1837,10 @@ export const CodeReviewAgentView: React.FC = () => {
                   {report.metrics.mediumCount > 0 && (
                     <button
                       onClick={() => setSeverityFilter('medium')}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${
+                      className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors ${
                         severityFilter === 'medium'
                           ? 'bg-amber-600 text-white'
-                          : 'bg-white border border-amber-200 text-amber-700 hover:bg-amber-50'
+                          : 'bg-white border border-amber-200 text-amber-700 hover:bg-amber-50 dark:bg-slate-900 dark:border-amber-500/30 dark:text-amber-300'
                       }`}
                     >
                       Medium ({report.metrics.mediumCount})
@@ -1795,108 +1848,159 @@ export const CodeReviewAgentView: React.FC = () => {
                   )}
                 </div>
 
-                <span className="text-[11px] text-slate-400">
-                  Showing {filteredIssues.length} issues
-                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={handleNotifySlackReport}
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                    title="Send summary to Slack / Teams Webhook plugin"
+                  >
+                    <Send className="h-3 w-3 text-indigo-600 dark:text-indigo-400" />
+                    <span>Send Alert</span>
+                  </button>
+                  <span className="text-[11px] text-slate-400 tabular-nums dark:text-slate-500">
+                    Showing {filteredIssues.length} issues
+                  </span>
+                </div>
               </div>
 
-              {/* Issues List */}
+              {/* Issues List with smooth collapsible cards */}
               <div className="space-y-3">
-                {filteredIssues.map((issue) => (
-                  <div
-                    key={issue.id}
-                    className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-2xs hover:shadow-md transition-shadow"
-                  >
-                    {/* Issue Header */}
-                    <div className="p-4 bg-slate-50/70 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        {getSeverityBadge(issue.severity)}
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 px-2 py-0.5 rounded bg-slate-200/60">
-                          {issue.category}
-                        </span>
-                        <span className="text-xs font-mono text-slate-600 font-medium">
-                          {issue.file} {issue.line ? `(L${issue.line})` : ''}
-                        </span>
-                      </div>
+                {filteredIssues.map((issue, idx) => {
+                  const isCollapsed = !!collapsedIssueIds[issue.id];
+                  return (
+                    <motion.div
+                      key={issue.id}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: idx * 0.04, duration: 0.22 }}
+                      className="studio-card overflow-hidden"
+                    >
+                      {/* Issue Header (Click to collapse/expand) */}
+                      <div
+                        onClick={() => toggleIssueCollapse(issue.id)}
+                        className="p-4 bg-slate-50/70 border-b border-slate-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2 cursor-pointer select-none hover:bg-slate-100/60 transition-colors dark:bg-slate-950/60 dark:border-slate-800 dark:hover:bg-slate-800/50"
+                      >
+                        <div className="flex flex-wrap items-center gap-2">
+                          <ChevronDown
+                            className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${
+                              isCollapsed ? '-rotate-90' : ''
+                            }`}
+                          />
+                          {getSeverityBadge(issue.severity)}
+                          <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 px-2 py-0.5 rounded-md bg-slate-200/70 dark:bg-slate-800 dark:text-slate-400">
+                            {issue.category}
+                          </span>
+                          <span className="text-xs font-mono text-slate-600 font-medium dark:text-slate-300">
+                            {issue.file} {issue.line ? `(L${issue.line})` : ''}
+                          </span>
+                        </div>
 
-                      {/* Quick Actions */}
-                      <div className="flex items-center gap-1.5 self-end sm:self-auto">
-                        <button
-                          onClick={() => handleAskInChat(issue)}
-                          className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/60 text-[11px] font-medium transition-colors"
-                          title="Open fix discussion in Chat"
+                        {/* Quick Actions */}
+                        <div
+                          onClick={(e) => e.stopPropagation()}
+                          className="flex items-center gap-1.5 self-end sm:self-auto"
                         >
-                          <MessageSquare className="h-3 w-3" />
-                          <span>Ask in Chat</span>
-                        </button>
-
-                        {issue.suggestedFix && (
                           <button
-                            onClick={() => handleTestInSandbox(issue.suggestedFix!, issue.file)}
-                            className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/60 text-[11px] font-medium transition-colors"
-                            title="Load fixed snippet into Code Sandbox"
+                            onClick={() => handleAskInChat(issue)}
+                            className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/60 text-[11px] font-semibold transition-colors dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/30 dark:hover:bg-indigo-500/25"
+                            title="Open fix discussion in Chat"
                           >
-                            <Terminal className="h-3 w-3" />
-                            <span>Test Sandbox</span>
+                            <MessageSquare className="h-3 w-3" />
+                            <span>Ask in Chat</span>
                           </button>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Issue Body */}
-                    <div className="p-4 space-y-3 text-xs">
-                      <div>
-                        <h4 className="font-bold text-slate-900 text-sm">
-                          {issue.title}
-                        </h4>
-                        <p className="text-slate-600 mt-1 leading-relaxed">
-                          {issue.description}
-                        </p>
-                      </div>
-
-                      {/* Code Diff: Original vs Suggested */}
-                      {(issue.originalSnippet || issue.suggestedFix) && (
-                        <div className="rounded-xl border border-slate-800 bg-slate-950 overflow-hidden font-mono text-[11px]">
-                          {issue.originalSnippet && (
-                            <div className="p-3 bg-rose-950/30 border-b border-slate-800 text-rose-300">
-                              <span className="text-[10px] text-rose-500 font-bold uppercase tracking-wider block mb-1">
-                                ❌ Problematic Code:
-                              </span>
-                              <code>- {issue.originalSnippet}</code>
-                            </div>
-                          )}
 
                           {issue.suggestedFix && (
-                            <div className="p-3 bg-emerald-950/30 text-emerald-300 flex items-start justify-between gap-2">
-                              <div>
-                                <span className="text-[10px] text-emerald-500 font-bold uppercase tracking-wider block mb-1">
-                                  ✓ Recommended Fix:
-                                </span>
-                                <code className="whitespace-pre-wrap leading-relaxed">+ {issue.suggestedFix}</code>
-                              </div>
-                              <button
-                                onClick={() => handleCopyFix(issue.suggestedFix!, issue.id)}
-                                className="shrink-0 p-1.5 rounded bg-slate-800 text-slate-300 hover:text-white transition-colors"
-                                title="Copy suggested fix"
-                              >
-                                {copiedId === issue.id ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
-                              </button>
-                            </div>
+                            <button
+                              onClick={() => handleTestInSandbox(issue.suggestedFix!, issue.file)}
+                              className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/60 text-[11px] font-semibold transition-colors dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30 dark:hover:bg-emerald-500/25"
+                              title="Load fixed snippet into Code Sandbox"
+                            >
+                              <Terminal className="h-3 w-3" />
+                              <span>Sandbox</span>
+                            </button>
                           )}
-                        </div>
-                      )}
 
-                      {/* Explanation */}
-                      <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-slate-600 text-[11px] leading-relaxed">
-                        <strong className="text-slate-800">Why this matters: </strong>
-                        {issue.explanation}
+                          <button
+                            onClick={() => handleCreateIssueTicket(issue)}
+                            className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200/60 text-[11px] font-semibold transition-colors dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30 dark:hover:bg-amber-500/25"
+                            title="Create Jira or Linear ticket via Plugins"
+                          >
+                            <Ticket className="h-3 w-3" />
+                            <span>Ticket</span>
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  </div>
-                ))}
+
+                      {/* Issue Body (Collapsible) */}
+                      <AnimatePresence initial={false}>
+                        {!isCollapsed && (
+                          <motion.div
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ height: 'auto', opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }}
+                            transition={{ duration: 0.2 }}
+                            className="overflow-hidden"
+                          >
+                            <div className="p-4 space-y-3 text-xs">
+                              <div>
+                                <h4 className="font-bold text-[#172554] text-sm dark:text-white">
+                                  {issue.title}
+                                </h4>
+                                <p className="text-slate-600 mt-1 leading-relaxed dark:text-slate-300">
+                                  {issue.description}
+                                </p>
+                              </div>
+
+                              {(issue.originalSnippet || issue.suggestedFix) && (
+                                <div className="rounded-xl border border-slate-800 bg-slate-950 overflow-hidden font-mono text-[11px]">
+                                  {issue.originalSnippet && (
+                                    <div className="p-3 bg-rose-950/30 border-b border-slate-800 text-rose-300">
+                                      <span className="text-[10px] text-rose-400 font-bold uppercase tracking-wider block mb-1">
+                                        Problematic Code
+                                      </span>
+                                      <code className="whitespace-pre-wrap">- {issue.originalSnippet}</code>
+                                    </div>
+                                  )}
+
+                                  {issue.suggestedFix && (
+                                    <div className="p-3 bg-emerald-950/30 text-emerald-300 flex items-start justify-between gap-2">
+                                      <div>
+                                        <span className="text-[10px] text-emerald-400 font-bold uppercase tracking-wider block mb-1">
+                                          Recommended Fix
+                                        </span>
+                                        <code className="whitespace-pre-wrap leading-relaxed">+ {issue.suggestedFix}</code>
+                                      </div>
+                                      <button
+                                        onClick={() => handleCopyFix(issue.suggestedFix!, issue.id)}
+                                        className="shrink-0 p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white transition-colors"
+                                        title="Copy suggested fix"
+                                      >
+                                        {copiedId === issue.id ? (
+                                          <Check className="h-3 w-3 text-emerald-400" />
+                                        ) : (
+                                          <Copy className="h-3 w-3" />
+                                        )}
+                                      </button>
+                                    </div>
+                                  )}
+                                </div>
+                              )}
+
+                              <div className="studio-surface p-3 text-slate-600 text-[11px] leading-relaxed dark:text-slate-300">
+                                <strong className="text-[#172554] dark:text-white">Why this matters: </strong>
+                                {issue.explanation}
+                              </div>
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </motion.div>
+                  );
+                })}
               </div>
-            </div>
+            </motion.div>
           )}
+        </div>
         </div>
       </div>
     </div>

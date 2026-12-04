@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { springTransition } from '../ui/MotionPrimitives';
 import {
   Activity,
   X,
@@ -40,7 +42,7 @@ export const DiagnosisModal: React.FC<DiagnosisModalProps> = ({
   const [activeTab, setActiveTab] = useState<'visual' | 'raw_json'>('visual');
   const [copied, setCopied] = useState(false);
 
-  if (!isOpen || !diagnosis) return null;
+  if (!diagnosis) return null;
 
   const handleCopyJson = () => {
     navigator.clipboard.writeText(JSON.stringify(diagnosis, null, 2));
@@ -55,38 +57,52 @@ export const DiagnosisModal: React.FC<DiagnosisModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 overflow-y-auto animate-fade-in">
-      <div className="relative w-full max-w-2xl rounded-3xl bg-white shadow-2xl border border-slate-200 overflow-hidden my-8">
+    <AnimatePresence>
+    {isOpen && (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 overflow-y-auto dark:bg-black/70"
+    >
+      <motion.div
+        initial={{ opacity: 0, scale: 0.96, y: 12 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.96, y: 12 }}
+        transition={springTransition}
+        onClick={(e) => e.stopPropagation()}
+        className="relative w-full max-w-2xl rounded-3xl bg-white shadow-2xl border border-[#E2E8F0] overflow-hidden my-8 dark:bg-slate-900 dark:border-slate-800"
+      >
         {/* Top Header */}
-        <div className="flex items-center justify-between border-b border-slate-100 bg-gradient-to-r from-indigo-50/80 via-white to-slate-50 px-6 py-4">
+        <div className="flex items-center justify-between border-b border-slate-100 bg-gradient-to-r from-indigo-50/70 via-white to-slate-50 px-6 py-4 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-md">
-              <Activity className="h-5 w-5 animate-pulse" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-sm">
+              <Activity className="h-5 w-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-base font-extrabold text-slate-900">
+                <h3 className="text-base font-bold text-[#172554] dark:text-white">
                   Response Diagnosis & Telemetry
                 </h3>
-                <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
                   Live Trace
                 </span>
               </div>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Detailed provenance, model identity, agent routing, tokens, and billing records.
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            {/* View Mode Toggle */}
-            <div className="flex items-center rounded-xl bg-slate-100 p-0.5 text-xs">
+            <div className="flex items-center rounded-xl bg-slate-100 p-0.5 text-xs dark:bg-slate-800">
               <button
                 onClick={() => setActiveTab('visual')}
                 className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-all ${
                   activeTab === 'visual'
-                    ? 'bg-white text-slate-900 shadow-2xs'
-                    : 'text-slate-500 hover:text-slate-900'
+                    ? 'bg-white text-slate-900 shadow-2xs dark:bg-slate-700 dark:text-white'
+                    : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
                 }`}
               >
                 Visual Trace
@@ -95,8 +111,8 @@ export const DiagnosisModal: React.FC<DiagnosisModalProps> = ({
                 onClick={() => setActiveTab('raw_json')}
                 className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-all ${
                   activeTab === 'raw_json'
-                    ? 'bg-white text-slate-900 shadow-2xs'
-                    : 'text-slate-500 hover:text-slate-900'
+                    ? 'bg-white text-slate-900 shadow-2xs dark:bg-slate-700 dark:text-white'
+                    : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
                 }`}
               >
                 Raw JSON
@@ -105,7 +121,7 @@ export const DiagnosisModal: React.FC<DiagnosisModalProps> = ({
 
             <button
               onClick={onClose}
-              className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors"
+              className="rounded-xl p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors dark:hover:bg-slate-800 dark:hover:text-white"
             >
               <X className="h-5 w-5" />
             </button>
@@ -423,12 +439,14 @@ export const DiagnosisModal: React.FC<DiagnosisModalProps> = ({
 
           <button
             onClick={onClose}
-            className="rounded-xl bg-slate-800 hover:bg-slate-900 px-4 py-2 text-xs font-semibold text-white shadow-xs transition-all"
+            className="rounded-xl bg-slate-800 hover:bg-slate-900 px-4 py-2 text-xs font-semibold text-white shadow-xs transition-all dark:bg-indigo-600 dark:hover:bg-indigo-500"
           >
             Close Diagnosis
           </button>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
+    )}
+    </AnimatePresence>
   );
 };

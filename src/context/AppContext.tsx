@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import confetti from 'canvas-confetti';
 import {
   AIModel,
@@ -27,6 +27,7 @@ import {
   INITIAL_ADMIN_STATS
 } from '../lib/mockData';
 import { getApiBase } from '../lib/apiConfig';
+import { getByokProviderMeta } from '../lib/byokProviders';
 
 const API_BASE = getApiBase();
 
@@ -110,10 +111,16 @@ interface AppContextType {
   ) => Promise<void>;
   
   // BYOK & Keys
-  addApiKey: (provider: any, key: string, displayName?: string) => Promise<boolean>;
+  addApiKey: (
+    provider: any,
+    key: string,
+    displayName?: string,
+    options?: { baseUrl?: string; defaultModel?: string }
+  ) => Promise<boolean>;
   testApiKey: (keyId: string) => Promise<boolean>;
   toggleApiKeyActive: (keyId: string) => void;
   deleteApiKey: (keyId: string) => void;
+  refreshByokKeys: () => Promise<void>;
   
   // Credits & Subscriptions
   deductCredits: (amount: number, description: string, modelId?: string, persistToBackend?: boolean) => boolean;
@@ -123,6 +130,18 @@ interface AppContextType {
   
   // Plugins
   togglePlugin: (pluginId: string) => void;
+  configurePlugin: (
+    pluginId: string,
+    payload: {
+      provider: string;
+      endpointUrl: string;
+      apiKey: string;
+      collectionOrProject: string;
+      extra: string;
+    }
+  ) => Promise<boolean>;
+  disconnectPlugin: (pluginId: string) => Promise<void>;
+  refreshPlugins: () => Promise<void>;
   
   // Sessions
   terminateSession: (sessionId: string) => void;
@@ -137,6 +156,11 @@ interface AppContextType {
   sandboxSnippet: SandboxSnippet | null;
   loadCodeIntoSandbox: (code: string, language?: string, options?: { autoRun?: boolean; title?: string }) => void;
   clearSandboxSnippet: () => void;
+
+  // Theme
+  theme: 'light' | 'dark';
+  setTheme: (theme: 'light' | 'dark') => void;
+  toggleTheme: () => void;
 
   isAppReady: boolean;
 }
@@ -162,7 +186,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return saved ? JSON.parse(saved) : INITIAL_USER;
   });
 
-  const [currentView, setCurrentView] = useState<AppView>('home');
+  const [currentView, setCurrentView] = useState<AppView>(() => {
+    const saved = sessionStorage.getItem('aura_current_view') as AppView | null;
+    return saved || 'home';
+  });
+
+  useEffect(() => {
+    sessionStorage.setItem('aura_current_view', currentView);
+  }, [currentView]);
   const [models, setModels] = useState<AIModel[]>(INITIAL_MODELS);
   const [selectedModel, setSelectedModel] = useState<AIModel>(models[0]);
   const [executionMode, setExecutionMode] = useState<ExecutionMode>('byok');
@@ -181,7 +212,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const [plugins, setPlugins] = useState<PluginItem[]>(() => {
     const saved = localStorage.getItem('aura_plugins');
-    return saved ? JSON.parse(saved) : INITIAL_PLUGINS;
+    if (!saved) return INITIAL_PLUGINS;
+    try {
+      const parsed: PluginItem[] = JSON.parse(saved);
+      const savedMap = new Map(parsed.map((p) => [p.id, p]));
+      return INITIAL_PLUGINS.map((init) => {
+        const existing = savedMap.get(init.id);
+        return existing ? { ...init, isEnabled: existing.isEnabled, status: existing.status, configSummary: existing.configSummary } : init;
+      });
+    } catch {
+      return INITIAL_PLUGINS;
+    }
   });
 
   const [creditTransactions, setCreditTransactions] = useState<CreditTransaction[]>(() => {
@@ -206,11 +247,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (!mounted) return;
         if (data.user) setUser(data.user);
         if (data.models && data.models.length > 0) {
-          setModels(data.models);
-          setSelectedModel(data.models[0]);
+          const syncedMap = new Map(data.models.map((m: AIModel) => [m.id, m]));
+          const mergedModels = INITIAL_MODELS.map((init) =>
+            syncedMap.has(init.id) ? { ...init, ...(syncedMap.get(init.id) as AIModel) } : init
+          );
+          data.models.forEach((m: AIModel) => {
+            if (!mergedModels.some((item) => item.id === m.id)) {
+              mergedModels.push(m);
+            }
+          });
+          setModels(mergedModels);
+          setSelectedModel((prev) => mergedModels.find((m) => m.id === prev?.id) || mergedModels[0]);
         }
         if (data.conversations) setConversations(data.conversations);
-        if (data.apiKeys) setApiKeys(data.apiKeys);
+        if (data.apiKeys && data.apiKeys.length > 0) setApiKeys(data.apiKeys);
         if (data.creditTransactions) setCreditTransactions(data.creditTransactions);
         setIsAppReady(true);
       })
@@ -230,13 +280,36 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [abortController, setAbortController] = useState<AbortController | null>(null);
 
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    const saved = localStorage.getItem('aura_theme');
+    return saved === 'dark' ? 'dark' : 'light';
+  });
+
+  useEffect(() => {
+    localStorage.setItem('aura_theme', theme);
+    const root = document.documentElement;
+    if (theme === 'dark') {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
+  };
+
   // Sync to localStorage
   useEffect(() => {
     localStorage.setItem('aura_user', JSON.stringify(user));
   }, [user]);
 
   useEffect(() => {
-    localStorage.setItem('aura_conversations', JSON.stringify(conversations));
+    try {
+      localStorage.setItem('aura_conversations', JSON.stringify(conversations));
+    } catch {
+      // Ignore quota exceeded errors when conversations include inline image data URLs
+    }
   }, [conversations]);
 
   useEffect(() => {
@@ -1095,62 +1168,250 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     addToast('Conversation archive state updated.', 'info');
   };
 
-  // API Key operations
-  const addApiKey = async (provider: any, key: string, displayName?: string): Promise<boolean> => {
-    const masked = key.slice(0, 7) + '••••••••••••••••' + key.slice(-4);
-    const newKey: APIKeyRecord = {
+  // API Key operations (persisted & encrypted in /api/v1/byok-keys)
+  const refreshByokKeys = useCallback(async () => {
+    try {
+      const headers: HeadersInit = authToken ? { Authorization: `Bearer ${authToken}` } : {};
+      const res = await fetch(`${API_BASE}/api/v1/byok-keys`, { headers });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (Array.isArray(data.keys)) {
+        setApiKeys(data.keys);
+        localStorage.setItem('aura_keys', JSON.stringify(data.keys));
+      }
+    } catch {
+      // Retain local cache when offline
+    }
+  }, [authToken]);
+
+  useEffect(() => {
+    refreshByokKeys();
+  }, [refreshByokKeys]);
+
+  const addApiKey = async (
+    provider: any,
+    key: string,
+    displayName?: string,
+    options?: { baseUrl?: string; defaultModel?: string }
+  ): Promise<boolean> => {
+    const cleanKey = key.trim();
+    const meta = getByokProviderMeta(provider);
+    try {
+      const headers: HeadersInit = authToken
+        ? { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` }
+        : { 'Content-Type': 'application/json' };
+      const res = await fetch(`${API_BASE}/api/v1/byok-keys`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          provider,
+          apiKey: cleanKey,
+          displayName: displayName || `${meta.name} Key`,
+          baseUrl: options?.baseUrl || '',
+          defaultModel: options?.defaultModel || '',
+          testConnection: true,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.key) {
+          setApiKeys((prev) => [data.key, ...prev.filter((k) => k.id !== data.key.id)]);
+          addToast(
+            data.message || `API Key for ${data.key.providerName} encrypted & saved!`,
+            data.key.isValid ? 'success' : 'warning'
+          );
+          return true;
+        }
+      } else {
+        const err = await res.json().catch(() => ({}));
+        addToast(err.detail || `Failed to save key (${res.status})`, 'error');
+        return false;
+      }
+    } catch {
+      // Fallback to local masked record when backend is offline
+    }
+
+    const masked = cleanKey.length > 10
+      ? cleanKey.slice(0, 6) + '••••••••' + cleanKey.slice(-4)
+      : '••••' + cleanKey.slice(-2);
+    const fallbackKey: APIKeyRecord = {
       id: `key_${Date.now()}`,
       provider,
-      providerName: provider === 'openai' ? 'OpenAI' : provider === 'google' ? 'Google Gemini' : provider === 'anthropic' ? 'Anthropic' : 'Ollama',
+      providerName: meta.name,
       keyMasked: masked,
-      displayName: displayName || `${provider.toUpperCase()} Key`,
+      displayName: displayName || `${meta.name} Key`,
+      baseUrl: options?.baseUrl || meta.defaultBaseUrl,
+      defaultModel: options?.defaultModel || '',
       isActive: true,
       isValid: true,
-      lastTestedAt: 'Just now',
-      associatedModelCount: 3,
-      createdAt: new Date().toISOString().split('T')[0]
+      lastTestedAt: 'Saved locally',
+      associatedModelCount: 2,
+      createdAt: new Date().toISOString().split('T')[0],
     };
-    setApiKeys((prev) => [...prev, newKey]);
-    addToast(`API Key for ${newKey.providerName} saved and verified!`, 'success');
+    setApiKeys((prev) => [fallbackKey, ...prev]);
+    addToast(`API Key for ${meta.name} saved locally.`, 'info');
     return true;
   };
 
   const testApiKey = async (keyId: string): Promise<boolean> => {
     const target = apiKeys.find((k) => k.id === keyId);
     if (!target) return false;
-    await new Promise((r) => setTimeout(r, 600));
-    setApiKeys((prev) =>
-      prev.map((k) =>
-        k.id === keyId ? { ...k, isValid: true, lastTestedAt: 'Just now' } : k
-      )
-    );
-    addToast(`Connection to ${target.providerName} tested successfully (HTTP 200 OK)`, 'success');
-    return true;
+    try {
+      const headers: HeadersInit = authToken ? { Authorization: `Bearer ${authToken}` } : {};
+      const res = await fetch(`${API_BASE}/api/v1/byok-keys/${encodeURIComponent(keyId)}/test`, {
+        method: 'POST',
+        headers,
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.key) {
+          setApiKeys((prev) => prev.map((k) => (k.id === keyId ? data.key : k)));
+          addToast(data.message || `Tested ${target.providerName}.`, data.key.isValid ? 'success' : 'error');
+          return Boolean(data.key.isValid);
+        }
+      }
+    } catch {
+      // Fall through to local notice
+    }
+    addToast(`Could not reach backend to probe ${target.providerName}.`, 'warning');
+    return false;
   };
 
   const toggleApiKeyActive = (keyId: string) => {
     setApiKeys((prev) =>
       prev.map((k) => (k.id === keyId ? { ...k, isActive: !k.isActive } : k))
     );
-    addToast('API Key status toggled.', 'info');
+    const headers: HeadersInit = authToken ? { Authorization: `Bearer ${authToken}` } : {};
+    fetch(`${API_BASE}/api/v1/byok-keys/${encodeURIComponent(keyId)}/toggle`, {
+      method: 'POST',
+      headers,
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.key) {
+          setApiKeys((prev) => prev.map((k) => (k.id === keyId ? data.key : k)));
+        }
+      })
+      .catch(() => {});
+    addToast('API Key status updated.', 'info');
   };
 
   const deleteApiKey = (keyId: string) => {
     setApiKeys((prev) => prev.filter((k) => k.id !== keyId));
+    const headers: HeadersInit = authToken ? { Authorization: `Bearer ${authToken}` } : {};
+    fetch(`${API_BASE}/api/v1/byok-keys/${encodeURIComponent(keyId)}`, {
+      method: 'DELETE',
+      headers,
+    }).catch(() => {});
     addToast('API Key securely purged.', 'info');
   };
 
+  const refreshPlugins = useCallback(async () => {
+    try {
+      const headers: HeadersInit = authToken ? { Authorization: `Bearer ${authToken}` } : {};
+      const res = await fetch(`${API_BASE}/api/v1/plugins`, { headers });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (Array.isArray(data.plugins)) {
+        setPlugins(data.plugins);
+        localStorage.setItem('aura_plugins', JSON.stringify(data.plugins));
+      }
+    } catch {
+      // Retain local cache when offline
+    }
+  }, [authToken]);
+
+  useEffect(() => {
+    refreshPlugins();
+  }, [refreshPlugins]);
+
   const togglePlugin = (pluginId: string) => {
-    setPlugins((prev) =>
-      prev.map((p) => {
+    let nextEnabled = false;
+    setPlugins((prev) => {
+      const updated = prev.map((p) => {
         if (p.id === pluginId) {
-          const next = !p.isEnabled;
-          addToast(`Plugin "${p.name}" ${next ? 'enabled' : 'disabled'}.`, 'info');
-          return { ...p, isEnabled: next };
+          nextEnabled = !p.isEnabled;
+          addToast(`Plugin "${p.name}" ${nextEnabled ? 'enabled' : 'disabled'}.`, 'info');
+          return { ...p, isEnabled: nextEnabled };
         }
         return p;
-      })
-    );
+      });
+      localStorage.setItem('aura_plugins', JSON.stringify(updated));
+      return updated;
+    });
+
+    const headers: HeadersInit = authToken
+      ? { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` }
+      : { 'Content-Type': 'application/json' };
+    fetch(`${API_BASE}/api/v1/plugins/${encodeURIComponent(pluginId)}/toggle`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ isEnabled: nextEnabled }),
+    }).catch(() => {});
+  };
+
+  const configurePlugin = async (
+    pluginId: string,
+    payload: {
+      provider: string;
+      endpointUrl: string;
+      apiKey: string;
+      collectionOrProject: string;
+      extra: string;
+    }
+  ): Promise<boolean> => {
+    try {
+      const headers: HeadersInit = authToken
+        ? { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` }
+        : { 'Content-Type': 'application/json' };
+      const res = await fetch(`${API_BASE}/api/v1/plugins/${encodeURIComponent(pluginId)}/configure`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ ...payload, testConnection: true }),
+      });
+      if (!res.ok) throw new Error('Failed to save plugin configuration.');
+      const data = await res.json();
+      setPlugins((prev) => {
+        const updated = prev.map((p) =>
+          p.id === pluginId
+            ? {
+                ...p,
+                isEnabled: data.isEnabled,
+                status: data.status,
+                configSummary: data.configSummary,
+              }
+            : p
+        );
+        localStorage.setItem('aura_plugins', JSON.stringify(updated));
+        return updated;
+      });
+      const probeMsg = data.probe?.message || 'Plugin configured securely.';
+      addToast(probeMsg, data.probe?.ok === false ? 'warning' : 'success');
+      return true;
+    } catch (err: any) {
+      addToast(err.message || 'Unable to configure plugin.', 'error');
+      return false;
+    }
+  };
+
+  const disconnectPlugin = async (pluginId: string) => {
+    try {
+      const headers: HeadersInit = authToken ? { Authorization: `Bearer ${authToken}` } : {};
+      await fetch(`${API_BASE}/api/v1/plugins/${encodeURIComponent(pluginId)}/disconnect`, {
+        method: 'POST',
+        headers,
+      });
+    } catch {
+      // Ignore network errors on local disconnect
+    }
+    setPlugins((prev) => {
+      const updated = prev.map((p) =>
+        p.id === pluginId ? { ...p, isEnabled: false, status: 'needs_auth' as const, configSummary: null } : p
+      );
+      localStorage.setItem('aura_plugins', JSON.stringify(updated));
+      return updated;
+    });
+    addToast('Plugin credentials removed.', 'info');
   };
 
   const terminateSession = (sessionId: string) => {
@@ -1270,16 +1531,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         testApiKey,
         toggleApiKeyActive,
         deleteApiKey,
+        refreshByokKeys,
         deductCredits,
         grantCredits,
         purchaseCreditPack,
         upgradeSubscription,
         togglePlugin,
+        configurePlugin,
+        disconnectPlugin,
+        refreshPlugins,
         terminateSession,
         terminateAllOtherSessions,
         updateModelPricing,
         adminGrantCreditsToUser,
-        toggleAdminRole
+        toggleAdminRole,
+        theme,
+        setTheme,
+        toggleTheme
       }}
     >
       {children}

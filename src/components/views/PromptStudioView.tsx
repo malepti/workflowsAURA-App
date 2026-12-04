@@ -49,6 +49,8 @@ import {
   PromptTestResult
 } from '../../types';
 import { getApiBase } from '../../lib/apiConfig';
+import { motion } from 'motion/react';
+import { AnimatedTabs, StatusPulse } from '../ui/MotionPrimitives';
 
 const API_BASE = getApiBase();
 
@@ -497,34 +499,36 @@ export const PromptStudioView: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 flex flex-col h-screen overflow-hidden bg-slate-50/50">
+    <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#F8FAFF] dark:bg-[#0B1120]">
       {/* Top Header Bar */}
-      <header className="h-16 border-b border-slate-200 bg-white/95 backdrop-blur-md px-6 flex items-center justify-between shrink-0 z-10 shadow-2xs">
+      <header className="border-b border-[#E2E8F0] bg-white/95 backdrop-blur-md px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0 z-10 dark:border-slate-800/80 dark:bg-slate-950/90">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-violet-500 text-white shadow-md shadow-indigo-500/20">
-            <FlaskConical className="h-5 w-5" />
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-400 dark:border-indigo-500/25">
+            <FlaskConical className="h-4.5 w-4.5" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-base font-bold text-slate-900 tracking-tight">Prompt Testing Studio</h1>
-              <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-bold text-indigo-700 border border-indigo-200/60 uppercase tracking-wider">
-                Evals & CI/CD
+              <h1 className="text-base font-bold text-[#172554] tracking-tight dark:text-white">
+                Prompt Testing Studio
+              </h1>
+              <span className="rounded-md bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
+                Evals
               </span>
             </div>
-            <p className="text-xs text-slate-500">
-              Benchmark prompt versions side-by-side, test edge cases, and eliminate regressions before production.
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Benchmark prompt versions side-by-side and catch regressions before production.
             </p>
           </div>
         </div>
 
         {/* Project Selector & Actions */}
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2">
-            <label className="text-xs font-semibold text-slate-500">Project:</label>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex items-center gap-1.5">
+            <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">Project:</label>
             <select
               value={activeProject?.id || ''}
               onChange={(e) => loadProjectDetails(e.target.value)}
-              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-2xs focus:border-indigo-500 focus:outline-none"
+              className="studio-input px-3 py-1.5 text-xs font-semibold"
             >
               {projects.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -534,62 +538,49 @@ export const PromptStudioView: React.FC = () => {
             </select>
             <button
               onClick={() => setShowNewProjectModal(true)}
-              className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-indigo-600 transition-colors"
+              className="studio-btn-secondary p-1.5"
               title="Create New Prompt Project"
             >
               <Plus className="h-4 w-4" />
             </button>
           </div>
 
-          <div className="h-4 w-px bg-slate-200" />
+          <div className="hidden sm:block h-4 w-px bg-slate-200 dark:bg-slate-800" />
 
-          {/* Model Selector for Testing (Synchronized with Model Explore) */}
-          <div className="flex items-center gap-2.5 rounded-xl border border-indigo-200/90 bg-gradient-to-r from-indigo-50/80 via-white to-purple-50/50 px-3 py-1.5 shadow-2xs hover:border-indigo-300 transition-all">
-            <div className="relative flex items-center justify-center">
-              <Cpu className="h-4 w-4 text-indigo-600 shrink-0" />
-              <span className="absolute -top-0.5 -right-0.5 flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-              </span>
-            </div>
+          {/* Model Selector for Testing */}
+          <div className="flex items-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFF] px-3 py-1.5 dark:border-slate-800 dark:bg-slate-900">
+            <StatusPulse status="online" size="sm" />
             <div className="flex flex-col text-left">
-              <div className="flex items-center gap-1.5 leading-none mb-0.5">
-                <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Testing Model</span>
-                <span className="rounded bg-indigo-100 px-1.5 py-0.2 text-[8px] font-extrabold text-indigo-700 uppercase">
-                  {evalModelOverride === 'explore' || evalModelOverride === 'auto'
-                    ? '🎯 Explore Synced'
-                    : evalModelOverride === 'version_default'
-                    ? '⚡ Version'
-                    : 'Custom'}
-                </span>
-              </div>
+              <span className="text-[9px] font-semibold text-slate-400 uppercase tracking-wider leading-none mb-0.5 dark:text-slate-500">
+                Testing Model
+              </span>
               <select
                 value={evalModelOverride}
                 onChange={(e) => setEvalModelOverride(e.target.value)}
-                className="bg-transparent text-xs font-bold text-indigo-950 focus:outline-none cursor-pointer max-w-[230px] truncate"
+                className="bg-transparent text-xs font-semibold text-[#172554] focus:outline-none cursor-pointer max-w-[210px] truncate dark:text-slate-100"
                 title="Active testing model. Automatically synchronized with Model Explore."
               >
-                <option value="explore">
-                  🎯 Explore Active: {selectedModel.name} ({selectedModel.isLocal ? 'Local Ollama' : selectedModel.providerName || 'Cloud'})
+                <option value="explore" className="dark:bg-slate-900">
+                  Explore Active: {selectedModel.name}
                 </option>
-                <option value="version_default">
-                  ⚡ Version Default: {versionA?.modelId ? (models.find((m) => m.id === versionA.modelId)?.name || versionA.modelId) : 'llama-3-3-70b'}
+                <option value="version_default" className="dark:bg-slate-900">
+                  Version Default: {versionA?.modelId ? (models.find((m) => m.id === versionA.modelId)?.name || versionA.modelId) : 'llama-3-3-70b'}
                 </option>
-                <optgroup label="🟢 Live & Ready Models">
+                <optgroup label="Live & Ready Models" className="dark:bg-slate-900">
                   {models.filter((m) => m.isLive).map((m) => (
                     <option key={m.id} value={m.id}>
-                      {m.name} ({m.isLocal ? 'Local Ollama • 0-Cost' : `${m.providerName} • Live`})
+                      {m.name} ({m.isLocal ? 'Local Ollama' : m.providerName})
                     </option>
                   ))}
                 </optgroup>
-                <optgroup label="🖥️ Local Ollama Cluster">
+                <optgroup label="Local Ollama Cluster" className="dark:bg-slate-900">
                   {models.filter((m) => m.isLocal && !m.isLive).map((m) => (
                     <option key={m.id} value={m.id}>
                       {m.name} (Local Ollama)
                     </option>
                   ))}
                 </optgroup>
-                <optgroup label="☁️ Cloud Frontier Models">
+                <optgroup label="Cloud Frontier Models" className="dark:bg-slate-900">
                   {models.filter((m) => !m.isLocal && !m.isLive).map((m) => (
                     <option key={m.id} value={m.id}>
                       {m.name} ({m.providerName})
@@ -604,17 +595,17 @@ export const PromptStudioView: React.FC = () => {
           <button
             onClick={handleRunEvaluation}
             disabled={isEvaluating || !activeProject}
-            className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2 text-xs font-bold text-white shadow-md shadow-indigo-500/20 hover:from-indigo-700 hover:to-violet-700 active:scale-98 transition-all disabled:opacity-50 cursor-pointer"
+            className="studio-btn-primary py-2 px-4"
           >
             {isEvaluating ? (
               <>
                 <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                <span>Running Matrix Evals...</span>
+                <span>Evaluating...</span>
               </>
             ) : (
               <>
                 <Play className="h-3.5 w-3.5 fill-white" />
-                <span>Run Matrix Evaluation</span>
+                <span>Run Evaluation</span>
               </>
             )}
           </button>
@@ -622,106 +613,68 @@ export const PromptStudioView: React.FC = () => {
       </header>
 
       {/* Sub-Navigation & Version Comparer Header */}
-      <div className="border-b border-slate-200 bg-white px-6 py-2.5 flex items-center justify-between shrink-0">
-        {/* Navigation Tabs */}
-        <div className="flex items-center gap-1">
-          <button
-            onClick={() => setActiveTab('matrix')}
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
-              activeTab === 'matrix'
-                ? 'bg-indigo-50 text-indigo-700 border border-indigo-200/80 shadow-2xs'
-                : 'text-slate-600 hover:bg-slate-50'
-            }`}
-          >
-            <SplitSquareVertical className="h-3.5 w-3.5" />
-            <span>Side-by-Side Playground</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('editor')}
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
-              activeTab === 'editor'
-                ? 'bg-indigo-50 text-indigo-700 border border-indigo-200/80 shadow-2xs'
-                : 'text-slate-600 hover:bg-slate-50'
-            }`}
-          >
-            <FileCode className="h-3.5 w-3.5" />
-            <span>Template Editor</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('test-cases')}
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
-              activeTab === 'test-cases'
-                ? 'bg-indigo-50 text-indigo-700 border border-indigo-200/80 shadow-2xs'
-                : 'text-slate-600 hover:bg-slate-50'
-            }`}
-          >
-            <Layers className="h-3.5 w-3.5" />
-            <span>Test Suite ({testCases.length})</span>
-          </button>
-
-          <button
-            onClick={() => {
-              setActiveTab('magic-enhancer');
-              if (!enhancedResult) {
-                handleEnhancePrompt();
-              }
-            }}
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
-              activeTab === 'magic-enhancer'
-                ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-sm'
-                : 'text-indigo-600 hover:bg-indigo-50 font-bold'
-            }`}
-          >
-            <Sparkles className={`h-3.5 w-3.5 ${activeTab === 'magic-enhancer' ? 'text-amber-300 fill-amber-300' : 'text-indigo-600'}`} />
-            <span>✨ Magic Prompt Enhancer</span>
-          </button>
-        </div>
+      <div className="border-b border-[#E2E8F0] bg-white px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0 dark:border-slate-800/80 dark:bg-slate-950">
+        {/* Animated Tabs */}
+        <AnimatedTabs
+          layoutId="prompt-studio-tabs"
+          size="sm"
+          tabs={[
+            { id: 'matrix', label: 'Playground', icon: <SplitSquareVertical className="h-3.5 w-3.5" /> },
+            { id: 'editor', label: 'Template Editor', icon: <FileCode className="h-3.5 w-3.5" /> },
+            { id: 'test-cases', label: 'Test Suite', badge: testCases.length, icon: <Layers className="h-3.5 w-3.5" /> },
+            { id: 'magic-enhancer', label: 'Magic Enhancer', icon: <Sparkles className="h-3.5 w-3.5 text-indigo-500" /> }
+          ]}
+          activeTab={activeTab}
+          onChange={(id) => {
+            setActiveTab(id as any);
+            if (id === 'magic-enhancer' && !enhancedResult) {
+              handleEnhancePrompt();
+            }
+          }}
+        />
 
         {/* Version Pickers for A/B Compare */}
-        <div className="flex items-center gap-3 text-xs">
+        <div className="flex flex-wrap items-center gap-2.5 text-xs">
           <div className="flex items-center gap-1.5">
-            <span className="font-semibold text-slate-500">Baseline (A):</span>
+            <span className="font-semibold text-slate-500 dark:text-slate-400">Baseline:</span>
             <select
               value={selectedVersionAId}
               onChange={(e) => setSelectedVersionAId(e.target.value)}
-              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-800 shadow-2xs"
+              className="studio-input px-2.5 py-1 text-xs font-semibold"
             >
               {versions.map((v) => (
                 <option key={v.id} value={v.id}>
-                  {v.versionTag} {v.status === 'production' ? '★ [PROD]' : `(${v.status})`}
+                  {v.versionTag} {v.status === 'production' ? '★ PROD' : `(${v.status})`}
                 </option>
               ))}
             </select>
           </div>
 
-          <span className="font-extrabold text-slate-400">vs</span>
+          <span className="font-bold text-slate-400">vs</span>
 
           <div className="flex items-center gap-1.5">
-            <span className="font-semibold text-slate-500">Candidate (B):</span>
+            <span className="font-semibold text-slate-500 dark:text-slate-400">Candidate:</span>
             <select
               value={selectedVersionBId}
               onChange={(e) => setSelectedVersionBId(e.target.value)}
-              className="rounded-lg border border-indigo-200 bg-indigo-50/50 px-2.5 py-1 text-xs font-bold text-indigo-900 shadow-2xs"
+              className="studio-input border-indigo-200 bg-indigo-50/40 px-2.5 py-1 text-xs font-semibold text-indigo-900 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-200"
             >
               {versions.map((v) => (
                 <option key={v.id} value={v.id}>
-                  {v.versionTag} {v.status === 'production' ? '★ [PROD]' : `(${v.status})`}
+                  {v.versionTag} {v.status === 'production' ? '★ PROD' : `(${v.status})`}
                 </option>
               ))}
             </select>
           </div>
 
-          {/* Promote Candidate Button if Candidate is not already production */}
           {versionB && versionB.status !== 'production' && (
             <button
               onClick={() => handlePromoteVersion(versionB.id)}
-              className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1 text-xs font-bold text-white hover:bg-emerald-700 shadow-2xs transition-colors"
+              className="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 transition-colors dark:bg-emerald-500 dark:hover:bg-emerald-400"
               title="Deploy Candidate version as the active production prompt"
             >
               <Award className="h-3.5 w-3.5" />
-              <span>Promote {versionB.versionTag} to Prod</span>
+              <span>Promote {versionB.versionTag}</span>
             </button>
           )}
 
@@ -736,10 +689,10 @@ export const PromptStudioView: React.FC = () => {
               }
               setShowNewVersionModal(true);
             }}
-            className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 shadow-2xs"
+            className="studio-btn-secondary py-1.5 px-2.5"
           >
-            <GitBranch className="h-3.5 w-3.5 text-indigo-600" />
-            <span>Branch Version</span>
+            <GitBranch className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
+            <span>Branch</span>
           </button>
         </div>
       </div>
@@ -790,106 +743,109 @@ export const PromptStudioView: React.FC = () => {
               </div>
 
               {/* Active Model Synchronization Banner */}
-              <div className="flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-indigo-50/80 via-white to-violet-50/60 p-3 rounded-2xl border border-indigo-100 text-xs shadow-2xs">
+              <div className="studio-card flex flex-wrap items-center justify-between gap-3 p-3.5 text-xs">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex items-center justify-center h-8 w-8 rounded-xl bg-indigo-600 text-white shadow-2xs shrink-0">
+                  <div className="flex items-center justify-center h-8 w-8 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-100 shrink-0 dark:bg-indigo-500/15 dark:text-indigo-400 dark:border-indigo-500/25">
                     <Cpu className="h-4 w-4" />
                   </div>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-slate-500 font-semibold">Active Testing Model:</span>
-                    <span className="font-extrabold text-indigo-950 bg-white px-2.5 py-1 rounded-lg border border-indigo-200/80 shadow-2xs flex items-center gap-1.5">
-                      <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                    <span className="text-slate-500 font-semibold dark:text-slate-400">Active Testing Model:</span>
+                    <span className="font-bold text-[#172554] bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200 flex items-center gap-1.5 dark:bg-slate-800 dark:border-slate-700 dark:text-white">
+                      <StatusPulse status="online" size="sm" />
                       {effectiveModel.name}
                     </span>
                     <span
-                      className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                      className={`px-2 py-0.5 rounded-md text-[10px] font-semibold ${
                         effectiveModel.isLocal
-                          ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                          : 'bg-blue-100 text-blue-800 border border-blue-200'
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30'
+                          : 'bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/30'
                       }`}
                     >
-                      {effectiveModel.isLocal ? '🖥️ Local Ollama (0-Cost)' : `☁️ ${effectiveModel.providerName || 'Cloud API'}`}
+                      {effectiveModel.isLocal ? 'Local Ollama' : effectiveModel.providerName || 'Cloud API'}
                     </span>
-                    <span className="text-[11px] text-slate-400 font-medium">
-                      (~{effectiveModel.latencyMs}ms benchmark latency)
+                    <span className="text-[11px] text-slate-400 font-medium tabular-nums dark:text-slate-500">
+                      ~{effectiveModel.latencyMs}ms
                     </span>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2.5">
-                  <span className="text-[11px] font-semibold text-slate-500 flex items-center gap-1.5">
+                  <span className="text-[11px] font-medium text-slate-500 flex items-center gap-1.5 dark:text-slate-400">
                     {evalModelOverride === 'explore' || evalModelOverride === 'auto' ? (
                       <>
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                        <span className="text-emerald-700 font-bold">Synchronized with Model Explore</span>
+                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                        <span className="text-emerald-700 font-semibold dark:text-emerald-300">Synced with Model Explore</span>
                       </>
                     ) : evalModelOverride === 'version_default' ? (
                       <>
                         <Zap className="h-3.5 w-3.5 text-amber-500" />
-                        <span className="text-amber-700 font-bold">Using Version Saved Defaults</span>
+                        <span className="text-amber-700 font-semibold dark:text-amber-300">Version Defaults</span>
                       </>
                     ) : (
                       <>
-                        <Cpu className="h-3.5 w-3.5 text-indigo-600" />
-                        <span className="text-indigo-700 font-bold">Custom Model Override</span>
+                        <Cpu className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
+                        <span className="text-indigo-700 font-semibold dark:text-indigo-300">Custom Override</span>
                       </>
                     )}
                   </span>
                   <button
                     onClick={() => setCurrentView('explore')}
-                    className="inline-flex items-center gap-1.5 text-[11px] font-bold text-indigo-700 hover:text-indigo-900 bg-white hover:bg-indigo-50 px-2.5 py-1 rounded-lg border border-indigo-200 shadow-2xs transition-colors cursor-pointer"
+                    className="studio-btn-secondary py-1 px-2.5 text-[11px]"
                     title="Open Model Explore to browse and select another model"
                   >
-                    <Compass className="h-3.5 w-3.5 text-indigo-600" />
+                    <Compass className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
                     <span>Explore Models</span>
                   </button>
                 </div>
               </div>
 
-              {testCases.map((tc) => {
+              {testCases.map((tc, tcIdx) => {
                 const resA = evalResults.find((r) => r.testCaseId === tc.id && r.versionId === selectedVersionAId);
                 const resB = evalResults.find((r) => r.testCaseId === tc.id && r.versionId === selectedVersionBId);
 
                 return (
-                  <div
+                  <motion.div
                     key={tc.id}
-                    className="rounded-2xl border border-slate-200 bg-white shadow-2xs overflow-hidden transition-all hover:border-slate-300"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: tcIdx * 0.04, duration: 0.2 }}
+                    className="studio-card overflow-hidden"
                   >
                     {/* Test Case Header */}
-                    <div className="border-b border-slate-100 bg-slate-50/80 px-4 py-2.5 flex items-center justify-between">
+                    <div className="border-b border-slate-100 bg-slate-50/70 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 dark:border-slate-800 dark:bg-slate-950/60">
                       <div className="flex items-center gap-2">
-                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-indigo-100 text-[10px] font-bold text-indigo-700">
+                        <span className="flex h-5 w-5 items-center justify-center rounded-md bg-indigo-50 text-[10px] font-bold text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">
                           TC
                         </span>
-                        <span className="text-xs font-bold text-slate-900">{tc.name}</span>
+                        <span className="text-xs font-bold text-[#172554] dark:text-white">{tc.name}</span>
                         {tc.tags?.map((tag) => (
                           <span
                             key={tag}
-                            className="rounded-md bg-slate-200/60 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600"
+                            className="rounded-md bg-slate-200/60 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-400"
                           >
                             {tag}
                           </span>
                         ))}
                       </div>
 
-                      <div className="text-[11px] text-slate-500 flex items-center gap-2">
+                      <div className="text-[11px] text-slate-500 flex items-center gap-2 dark:text-slate-400">
                         <span className="font-medium">Assertion:</span>
-                        <code className="rounded bg-slate-200/70 px-1.5 py-0.5 font-mono text-[10px] text-slate-800">
+                        <code className="rounded-md bg-slate-200/70 px-1.5 py-0.5 font-mono text-[10px] text-slate-800 dark:bg-slate-800 dark:text-slate-200">
                           {tc.assertionType}: {tc.assertionValue || 'JSON'}
                         </code>
                       </div>
                     </div>
 
                     {/* Input Variables Preview */}
-                    <div className="bg-slate-50/30 px-4 py-2 border-b border-slate-100 text-xs">
-                      <span className="text-[11px] font-semibold text-slate-400 mr-2">Input Variables:</span>
+                    <div className="bg-slate-50/30 px-4 py-2 border-b border-slate-100 text-xs dark:bg-slate-900/50 dark:border-slate-800">
+                      <span className="text-[11px] font-semibold text-slate-400 mr-2 dark:text-slate-500">Inputs:</span>
                       <div className="inline-flex flex-wrap gap-1.5">
                         {Object.entries(tc.inputVariables || {}).map(([k, v]) => (
                           <span
                             key={k}
-                            className="inline-flex items-center gap-1 rounded bg-indigo-50/70 px-2 py-0.5 text-[11px] text-indigo-800 border border-indigo-100"
+                            className="inline-flex items-center gap-1 rounded-md bg-indigo-50/70 px-2 py-0.5 text-[11px] text-indigo-800 border border-indigo-100 dark:bg-indigo-500/10 dark:text-indigo-300 dark:border-indigo-500/20"
                           >
-                            <span className="font-semibold text-indigo-600">{k}:</span>
+                            <span className="font-semibold text-indigo-600 dark:text-indigo-400">{k}:</span>
                             <span className="truncate max-w-[200px]">{String(v)}</span>
                           </span>
                         ))}
@@ -897,7 +853,7 @@ export const PromptStudioView: React.FC = () => {
                     </div>
 
                     {/* Side-by-Side Dual Column View */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-200">
+                    <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-800">
                       {/* Column A: Baseline */}
                       <div className="p-4 space-y-2">
                         <div className="flex items-center justify-between">
@@ -1042,7 +998,7 @@ export const PromptStudioView: React.FC = () => {
                         )}
                       </div>
                     </div>
-                  </div>
+                  </motion.div>
                 );
               })}
             </div>

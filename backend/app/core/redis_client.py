@@ -5,12 +5,13 @@ _memory_store = {}
 
 class ResilientRedisClient:
     def __init__(self, redis_url: str):
-        self.redis_url = redis_url
+        self.redis_url = (redis_url or "").strip()
         self._client = None
-        try:
-            self._client = redis.from_url(redis_url, decode_responses=True, socket_timeout=3.0)
-        except Exception as e:
-            print(f"Redis init fallback: {e}")
+        if self.redis_url:
+            try:
+                self._client = redis.from_url(self.redis_url, decode_responses=True, socket_timeout=3.0)
+            except Exception as e:
+                print(f"Redis init fallback: {e}")
 
     async def set(self, key: str, value: str, ex: int = 86400):
         try:

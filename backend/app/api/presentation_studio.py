@@ -5,15 +5,18 @@ import time
 import json
 import asyncio
 import httpx
+import hmac
 from datetime import datetime, timezone
 from typing import Optional, List, Dict, Any
-from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, HTTPException, Header, status, UploadFile, File, Form
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
 from app.core.config import settings
 from app.core.database import get_db
+from app.api.deps import get_current_user_optional
+from app.models.all_models import User
 
 router = APIRouter()
 
@@ -190,22 +193,24 @@ async def sync_selected_model_to_presenton(req: SyncModelRequest):
 
 class DeductTokensRequest(BaseModel):
     user_email: Optional[str] = "Venkatesh"
-    input_tokens: int = 0
-    output_tokens: int = 0
-    thinking_tokens: int = 0
+    input_tokens: int = Field(default=0, ge=0, le=2_000_000)
+    output_tokens: int = Field(default=0, ge=0, le=2_000_000)
+    thinking_tokens: int = Field(default=0, ge=0, le=2_000_000)
     model: str = "gemini-2.5-flash"
     description: Optional[str] = "Slide Studio Generation"
 
 @router.post("/deduct-tokens")
 async def deduct_tokens_api(
     req: DeductTokensRequest,
-    db: AsyncSession = Depends(get_db)
+    current_user: User = Depends(get_current_user_optional),
+    x_internal_service_token: Optional[str] = Header(None),
+    db: AsyncSession = Depends(get_db),
 ):
     """
     Deducts user credits proportionally based on exact input and output tokens
     used during slide generation or editing in Slide Studio for any active model.
     """
-    from app.models.all_models import User, CreditAccount, CreditLedgerEntry
+    from app.models.all_models import CreditAccount, CreditLedgerEntry
 
     total_tokens = req.input_tokens + req.output_tokens
     if total_tokens <= 0:
@@ -218,14 +223,20 @@ async def deduct_tokens_api(
     calculated = in_cost + out_cost + think_cost
     credits_cost = round(max(0.01, calculated if calculated > 0 else (total_tokens / 1_000_000.0) * 250.0), 4)
 
-    # Resolve user
+    # Resolve user: authenticated session always bills itself; internal service token required for user_email when configured
     user = None
-    if req.user_email:
-        user_query = await db.execute(select(User).where(User.email.ilike(f"%{req.user_email}%")))
-        user = user_query.scalars().first()
-    if not user:
-        user_query = await db.execute(select(User))
-        user = user_query.scalars().first()
+    if current_user and getattr(current_user, "id", None) != "guest_user_default":
+        user = current_user
+    else:
+        secret = (getattr(settings, "INTERNAL_SERVICE_SECRET", "") or "").strip()
+        if secret and (not x_internal_service_token or not hmac.compare_digest(x_internal_service_token.encode(), secret.encode())):
+            raise HTTPException(status_code=401, detail="Authentication or valid internal service token required.")
+        if req.user_email:
+            user_query = await db.execute(select(User).where(User.email == req.user_email.strip()))
+            user = user_query.scalars().first()
+        if not user:
+            user_query = await db.execute(select(User))
+            user = user_query.scalars().first()
 
     if not user:
         return {"success": False, "error": "No user found"}

@@ -1,6 +1,20 @@
 export type ExecutionMode = 'byok' | 'platform_managed';
 
-export type AIProvider = 'openai' | 'google' | 'anthropic' | 'ollama' | 'groq' | 'mistral';
+export type AIProvider =
+  | 'openai'
+  | 'google'
+  | 'anthropic'
+  | 'huggingface'
+  | 'xai'
+  | 'deepseek'
+  | 'groq'
+  | 'openrouter'
+  | 'mistral'
+  | 'together'
+  | 'cohere'
+  | 'perplexity'
+  | 'custom'
+  | 'ollama';
 
 export interface ModelCapability {
   code: boolean;
@@ -36,6 +50,8 @@ export interface APIKeyRecord {
   providerName: string;
   keyMasked: string;
   displayName: string;
+  baseUrl?: string;
+  defaultModel?: string;
   isActive: boolean;
   isValid: boolean;
   lastTestedAt: string;
@@ -195,6 +211,14 @@ export interface SubscriptionPlan {
   badge?: string;
 }
 
+export interface PluginConfigSummary {
+  provider?: string;
+  endpointUrl?: string;
+  collectionOrProject?: string;
+  extra?: string;
+  keyMasked?: string;
+}
+
 export interface PluginItem {
   id: string;
   name: string;
@@ -207,6 +231,9 @@ export interface PluginItem {
   status: 'connected' | 'needs_auth' | 'coming_soon';
   author: string;
   usageCount: number;
+  whereUsed?: string;
+  providers?: string[];
+  configSummary?: PluginConfigSummary | null;
 }
 
 export interface UserSession {
@@ -237,11 +264,14 @@ export interface AdminStats {
   totalUsers: number;
   activeUsers: number;
   requestVolume: number;
+  cloudRequests?: number;
+  localRequests?: number;
   totalCreditsConsumed: number;
   providerCostsUsd: number;
   localOllamaStatus: {
     status: 'healthy' | 'degraded' | 'offline';
     modelsLoaded: number;
+    loadedModelNames?: string[];
     avgLatencyMs: number;
     serverUrl: string;
   };

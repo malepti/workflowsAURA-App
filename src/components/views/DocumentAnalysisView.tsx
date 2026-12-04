@@ -1,4 +1,6 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import {
   FileText,
   UploadCloud,
@@ -21,7 +23,8 @@ import {
   Eye,
   Trash2,
   BarChart3,
-  Check
+  Check,
+  Database
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -196,7 +199,10 @@ interface IndexedDoc {
   pages: number;
   words?: number;
   chunksCount?: number;
+  hasChartData?: boolean;
   status: string;
+  vectorStore?: string;
+  sourceUrl?: string;
   summary: string;
   content?: string;
   suggestedQuestions?: string[];
@@ -206,17 +212,45 @@ interface IndexedDoc {
 interface SourceExcerpt {
   page: number;
   excerpt: string;
+  rerankScore?: number;
 }
 
 interface QueryValidation {
   isGrounded: boolean;
   groundingScore: number;
+  numericGroundingPercent?: number;
   status: string;
+  vectorStoreUsed?: string;
+  embeddingModel?: string;
+  rerankerUsed?: string;
+  queryIntent?: string;
+  candidatesScanned?: number;
+  correctiveRetryApplied?: boolean;
+  topSimilarity?: number;
+  hitlApplied?: string | null;
+  sourceUrl?: string;
   verdict: string;
   citations: string[];
   sourceExcerpts: SourceExcerpt[];
   chunksAnalyzed: number;
   latencyMs: number;
+}
+
+interface HitlDocOption {
+  id: string;
+  label: string;
+  description: string;
+  recommended?: boolean;
+}
+
+interface PendingDocHitl {
+  id: string;
+  hitlType: 'sensitive' | 'ambiguous';
+  prompt: string;
+  options: HitlDocOption[];
+  allowCustomText?: boolean;
+  originalQuestion: string;
+  vectorStoreUsed?: string;
 }
 
 interface QAResult {
@@ -227,7 +261,91 @@ interface QAResult {
 }
 
 export const DocumentAnalysisView: React.FC = () => {
-  const { startNewChat, addToast, deductCredits, executionMode } = useApp();
+  const { startNewChat, addToast, deductCredits, executionMode, plugins, setCurrentView } = useApp();
+  const [ragStatus, setRagStatus] = useState<{
+    vectorDbConnected: boolean;
+    vectorDbProvider: string;
+    vectorDbCollection: string;
+    faissEnabled?: boolean;
+    wikiSyncConnected: boolean;
+    wikiProvider: string;
+  }>({
+    vectorDbConnected: false,
+    vectorDbProvider: 'faiss',
+    vectorDbCollection: 'Disk IndexFlatIP',
+    faissEnabled: true,
+    wikiSyncConnected: false,
+    wikiProvider: 'notion',
+  });
+  const [isSyncingWiki, setIsSyncingWiki] = useState(false);
+  const [pendingHitl, setPendingHitl] = useState<PendingDocHitl | null>(null);
+  const [hitlCustomText, setHitlCustomText] = useState('');
+
+  useEffect(() => {
+    const token = localStorage.getItem('aura_token') || localStorage.getItem('auraai_token');
+    const authHeaders: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
+
+    fetch(`${getApiBase()}/api/v1/documents/rag-status`, { headers: authHeaders })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data) setRagStatus(data);
+      })
+      .catch(() => {});
+
+    fetch(`${getApiBase()}/api/v1/documents/list`, { headers: authHeaders })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        const persisted: IndexedDoc[] = (data && Array.isArray(data.documents)) ? data.documents : [];
+        if (persisted.length > 0) {
+          setDocuments((prev) => {
+            const persistedNames = new Set(persisted.map((d) => d.name));
+            const samplesOnly = prev.filter(
+              (d) => !persistedNames.has(d.name) && (d.id === 'doc_sample_1' || d.id === 'doc_sample_2')
+            );
+            return [...persisted, ...samplesOnly];
+          });
+          setSelectedDocName((prevName) => {
+            const isSample = prevName === 'system_architecture_whitepaper.pdf' || prevName === 'quarterly_saas_metrics_q3.csv';
+            return !prevName || isSample ? persisted[0].name : prevName;
+          });
+        }
+      })
+      .catch(() => {});
+  }, [plugins]);
+
+  const handleSyncWikiPages = async () => {
+    if (!ragStatus.wikiSyncConnected) {
+      addToast('Connect Notion or Confluence token in Plugins first.', 'info');
+      setCurrentView('plugins');
+      return;
+    }
+    setIsSyncingWiki(true);
+    try {
+      const token = localStorage.getItem('aura_token') || localStorage.getItem('auraai_token');
+      const res = await fetch(`${getApiBase()}/api/v1/documents/sync-wiki`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ maxPages: 4 }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Wiki sync failed.');
+      const incoming: IndexedDoc[] = data.documents || [];
+      if (incoming.length === 0) {
+        addToast('No pages returned from workspace.', 'warning');
+      } else {
+        setDocuments((prev) => [...incoming, ...prev]);
+        setSelectedDocName(incoming[0].name);
+        addToast(`Synced ${incoming.length} page(s) from ${data.provider}!`, 'success');
+      }
+    } catch (err: any) {
+      addToast(err.message || 'Unable to sync workspace wiki.', 'error');
+    } finally {
+      setIsSyncingWiki(false);
+    }
+  };
 
   const [documents, setDocuments] = useState<IndexedDoc[]>([
     {
@@ -237,6 +355,7 @@ export const DocumentAnalysisView: React.FC = () => {
       pages: 18,
       words: 5820,
       chunksCount: 24,
+      hasChartData: false,
       status: 'Indexed & Ready',
       summary: 'High-availability multi-cloud Kubernetes deployment blueprint with zero-trust networking and mTLS service mesh.',
       suggestedQuestions: [
@@ -254,6 +373,7 @@ export const DocumentAnalysisView: React.FC = () => {
       pages: 4,
       words: 1950,
       chunksCount: 8,
+      hasChartData: true,
       status: 'Indexed & Ready',
       summary: 'User retention cohort analysis, MRR growth, churn rates, and GPU API token burn rates across Q3 enterprise tiers.',
       suggestedQuestions: [
@@ -281,6 +401,24 @@ export const DocumentAnalysisView: React.FC = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const activeDoc = documents.find((d) => d.name === selectedDocName) || documents[0];
+
+  const docHasChartData = (doc?: IndexedDoc): boolean => {
+    if (!doc) return false;
+    if (typeof doc.hasChartData === 'boolean') return doc.hasChartData;
+    const raw = doc.content || doc.previewSnippet || '';
+    const cleaned = raw
+      .replace(/\+?\d[\d\s\-().]{7,}\d/g, ' ')
+      .replace(/\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b/g, ' ')
+      .replace(/\b(?:19|20)\d{2}\b/g, ' ');
+    const ext = doc.name.toLowerCase().split('.').pop() || '';
+    if (['csv', 'tsv', 'xlsx', 'xls'].includes(ext)) {
+      return (cleaned.match(/(?<![a-zA-Z])\d+(?:[.,]\d+)?%?/g) || []).length >= 3;
+    }
+    const metricTokens = cleaned.match(
+      /(?:\$\s*\d[\d,]*(?:\.\d+)?|\b\d+(?:\.\d+)?%|\b\d[\d,]*(?:\.\d+)?\s*(?:ms|rps|sec|mb|gb|tb|users|requests|revenue|mrr|arr|cost|growth|rate|ratio|score|units|sales|profit|orders)\b)/gi
+    );
+    return (metricTokens || []).length >= 3;
+  };
 
   // Helper to get file icon
   const getFileIcon = (name: string) => {
@@ -316,8 +454,10 @@ export const DocumentAnalysisView: React.FC = () => {
 
       setUploadProgress(`Chunking & Vectorizing ${file.name}...`);
 
+      const token = localStorage.getItem('aura_token') || localStorage.getItem('auraai_token');
       const res = await fetch(`${apiBase}/api/v1/documents/upload`, {
         method: 'POST',
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
         body: formData,
       });
 
@@ -403,8 +543,12 @@ export const DocumentAnalysisView: React.FC = () => {
     }
   };
 
-  // Perform Q&A and Answer Validation
-  const handleQueryDocument = async (questionToAsk?: string) => {
+  // Perform Q&A, Middle-layer HITL Clarification, and Answer Validation
+  const handleQueryDocument = async (
+    questionToAsk?: string,
+    hitlChoice?: string,
+    customClarification?: string
+  ) => {
     const question = (questionToAsk || queryInput).trim();
     if (!question) {
       addToast('Please enter a question to query the document.', 'warning');
@@ -416,22 +560,33 @@ export const DocumentAnalysisView: React.FC = () => {
       return;
     }
 
-    if (executionMode === 'platform_managed') {
+    if (!hitlChoice && executionMode === 'platform_managed') {
       deductCredits(2, `Semantic Vector Q&A: ${activeDoc.name}`);
     }
 
     setIsQuerying(true);
-    addToast(`Retrieving verified chunks for "${question.slice(0, 36)}..."`, 'info');
+    if (!hitlChoice) {
+      setPendingHitl(null);
+      addToast(`Retrieving verified chunks for "${question.slice(0, 36)}..."`, 'info');
+    } else {
+      addToast('Applying your selection and generating verified answer...', 'info');
+    }
 
     try {
       const apiBase = getApiBase();
+      const token = localStorage.getItem('aura_token') || localStorage.getItem('auraai_token');
       const res = await fetch(`${apiBase}/api/v1/documents/query`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({
           documentName: activeDoc.name,
           query: question,
           documentContent: activeDoc.content || activeDoc.previewSnippet,
+          hitlChoice: hitlChoice || null,
+          hitlCustomText: customClarification || null,
         }),
       });
 
@@ -441,6 +596,24 @@ export const DocumentAnalysisView: React.FC = () => {
       }
 
       const data = await res.json();
+
+      if (data.needsClarification && data.hitl) {
+        setPendingHitl({
+          ...data.hitl,
+          originalQuestion: question,
+          vectorStoreUsed: data.validation?.vectorStoreUsed,
+        });
+        setHitlCustomText('');
+        addToast(
+          data.hitl.hitlType === 'sensitive'
+            ? 'Sensitive content detected — select a handling policy to continue.'
+            : 'Multiple sections matched — choose which focus you prefer.',
+          'info'
+        );
+        return;
+      }
+
+      setPendingHitl(null);
       const newQA: QAResult = {
         question: data.query,
         answer: data.answer,
@@ -490,6 +663,23 @@ export const DocumentAnalysisView: React.FC = () => {
     }
   };
 
+  const cleanDocMarkdown = (raw: string) => {
+    return raw
+      .split('\n')
+      .map((line) => {
+        const trimmed = line.trim();
+        if (trimmed.startsWith('|')) {
+          return line
+            .replace(/<br\s*\/?>\s*[•*-]?\s*/gi, '; ')
+            .replace(/\|\s*;\s*/g, '| ')
+            .replace(/;\s*\|/g, ' |');
+        }
+        return line.replace(/<br\s*\/?>/gi, '\n').replace(/^(\s*)•\s+/, '$1- ');
+      })
+      .join('\n')
+      .trim();
+  };
+
   const renderDocAnswer = (answer: string) => {
     const jsonChartRegex = /```(?:json_chart|json)?\s*([\s\S]*?\{[\s\S]*?"data"[\s\S]*?\})\s*```/;
     const match = answer.match(jsonChartRegex);
@@ -508,12 +698,108 @@ export const DocumentAnalysisView: React.FC = () => {
       }
     }
 
+    const formattedText = remainingText ? cleanDocMarkdown(remainingText) : '';
+
     return (
       <div className="space-y-3">
         {chartDef && <DocumentInteractiveChart chartDef={chartDef} />}
-        {remainingText && (
-          <div className="rounded-xl bg-slate-50/80 p-4 border border-slate-100 text-xs text-slate-800 leading-relaxed whitespace-pre-line font-sans">
-            {remainingText}
+        {formattedText && (
+          <div className="rounded-xl bg-slate-50/90 p-4 border border-slate-200/80 text-xs text-slate-800 leading-relaxed font-sans dark:bg-slate-800/60 dark:border-slate-700 dark:text-slate-100">
+            <div className="flex items-center gap-1.5 mb-2.5 text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+              <Sparkles className="h-3 w-3" />
+              <span>AI Answer</span>
+            </div>
+            <ReactMarkdown
+              remarkPlugins={[remarkGfm]}
+              components={{
+                h2: ({ children }) => (
+                  <h2 className="text-sm font-bold text-[#172554] mt-4 mb-2 pb-1 border-b border-slate-200/80 first:mt-0 dark:text-white dark:border-slate-700">
+                    {children}
+                  </h2>
+                ),
+                h3: ({ children }) => (
+                  <h3 className="text-[13px] font-bold text-[#172554] mt-3.5 mb-1.5 first:mt-0 dark:text-indigo-200">
+                    {children}
+                  </h3>
+                ),
+                h4: ({ children }) => (
+                  <h4 className="text-xs font-bold text-slate-800 mt-2.5 mb-1 first:mt-0 dark:text-slate-100">
+                    {children}
+                  </h4>
+                ),
+                p: ({ children }) => (
+                  <p className="mb-2.5 leading-relaxed text-slate-700 last:mb-0 dark:text-slate-200">
+                    {children}
+                  </p>
+                ),
+                ul: ({ children }) => (
+                  <ul className="list-disc pl-5 mb-2.5 space-y-1.5 text-slate-700 last:mb-0 dark:text-slate-200">
+                    {children}
+                  </ul>
+                ),
+                ol: ({ children }) => (
+                  <ol className="list-decimal pl-5 mb-2.5 space-y-1.5 text-slate-700 last:mb-0 dark:text-slate-200">
+                    {children}
+                  </ol>
+                ),
+                li: ({ children }) => <li className="pl-0.5 leading-relaxed">{children}</li>,
+                strong: ({ children }) => (
+                  <strong className="font-semibold text-slate-900 dark:text-white">{children}</strong>
+                ),
+                hr: () => <hr className="my-3 border-slate-200 dark:border-slate-700/80" />,
+                blockquote: ({ children }) => (
+                  <blockquote className="border-l-2 border-indigo-400 pl-3 my-2 text-slate-600 italic dark:text-slate-300">
+                    {children}
+                  </blockquote>
+                ),
+                a: ({ children, href }) => (
+                  <a
+                    href={href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-indigo-600 hover:underline dark:text-indigo-400"
+                  >
+                    {children}
+                  </a>
+                ),
+                table: ({ children }) => (
+                  <div className="overflow-x-auto my-3 rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900/60">
+                    <table className="w-full text-[11px] text-left text-slate-700 dark:text-slate-200">
+                      {children}
+                    </table>
+                  </div>
+                ),
+                thead: ({ children }) => (
+                  <thead className="bg-indigo-50/70 text-[10px] font-bold uppercase tracking-wider text-slate-700 border-b border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700">
+                    {children}
+                  </thead>
+                ),
+                th: ({ children }) => <th className="px-3 py-2 font-semibold">{children}</th>,
+                td: ({ children }) => (
+                  <td className="px-3 py-2 border-b border-slate-100 align-top dark:border-slate-800">
+                    {children}
+                  </td>
+                ),
+                code: ({ children, className }) => {
+                  const hasLang = /language-(\w+)/.test(className || '');
+                  const rawCode = String(children);
+                  if (!hasLang && !rawCode.includes('\n')) {
+                    return (
+                      <code className="bg-slate-200/70 px-1.5 py-0.5 rounded text-indigo-700 font-mono text-[11px] dark:bg-slate-900 dark:text-indigo-300">
+                        {children}
+                      </code>
+                    );
+                  }
+                  return (
+                    <pre className="my-2.5 p-3 rounded-lg bg-slate-900 text-slate-100 text-[11px] font-mono overflow-x-auto">
+                      <code>{children}</code>
+                    </pre>
+                  );
+                },
+              }}
+            >
+              {formattedText}
+            </ReactMarkdown>
           </div>
         )}
       </div>
@@ -530,22 +816,30 @@ export const DocumentAnalysisView: React.FC = () => {
     addToast('Copied answer to clipboard!', 'info');
   };
 
-  const handleDeleteDoc = (name: string, e: React.MouseEvent) => {
+  const handleDeleteDoc = async (name: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (documents.length <= 1) {
-      addToast('Cannot delete the only available document.', 'warning');
-      return;
+    const token = localStorage.getItem('aura_token') || localStorage.getItem('auraai_token');
+    try {
+      await fetch(`${getApiBase()}/api/v1/documents/${encodeURIComponent(name)}`, {
+        method: 'DELETE',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+    } catch {
+      // Proceed cleanly with local UI state cleanup
     }
+
     const filtered = documents.filter((d) => d.name !== name);
     setDocuments(filtered);
     if (selectedDocName === name) {
-      setSelectedDocName(filtered[0].name);
+      setSelectedDocName(filtered[0]?.name || '');
+      setPendingHitl(null);
     }
-    addToast(`Removed "${name}" from indexed documents.`, 'info');
+    addToast(`Deleted "${name}" and purged its vector index.`, 'info');
   };
 
   return (
-    <div className="flex-1 overflow-y-auto bg-[#F8FAFF] p-4 sm:p-6 lg:p-8 space-y-6">
+    <div className="flex-1 overflow-y-auto bg-[#F8FAFF] p-4 sm:p-6 lg:p-8 dark:bg-[#0B1120]">
+      <div className="mx-auto max-w-6xl space-y-6">
       {/* Hidden File Input */}
       <input
         ref={fileInputRef}
@@ -557,25 +851,56 @@ export const DocumentAnalysisView: React.FC = () => {
 
       {/* Header */}
       <div>
-        <div className="flex items-center gap-2 text-indigo-600 font-semibold text-xs mb-1">
+        <div className="flex items-center gap-2 text-indigo-600 font-semibold text-xs mb-1 dark:text-indigo-400">
           <FileText className="h-4 w-4" />
-          <span>DEEP DOCUMENT RETRIEVAL (RAG)</span>
+          <span>Document Retrieval (RAG)</span>
         </div>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold text-[#172554]">Document & File Analysis</h1>
-            <p className="text-xs text-slate-500">
-              Upload PDF whitepapers, spreadsheets, and technical docs for semantic chunking, verified Q&A, and ground truth validation.
+            <h1 className="text-2xl font-bold tracking-tight text-[#172554] dark:text-white">Document & File Analysis</h1>
+            <p className="text-xs text-slate-500 mt-0.5 dark:text-slate-400">
+              Upload PDFs, spreadsheets, and technical docs for semantic chunking, verified Q&A, and ground truth validation.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 text-xs font-semibold shadow-xs transition-all shrink-0 self-start sm:self-auto"
-          >
-            <UploadCloud className="h-4 w-4" />
-            <span>Upload Document</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            <button
+              type="button"
+              onClick={() => setCurrentView('plugins')}
+              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+                ragStatus.vectorDbConnected
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300'
+                  : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+              }`}
+              title="Configure Vector DB (Qdrant / Pinecone / pgvector) in Plugins"
+            >
+              <Database className="h-3.5 w-3.5" />
+              <span>
+                {ragStatus.vectorDbConnected
+                  ? `${ragStatus.vectorDbProvider.toUpperCase()} (FAISS Off)`
+                  : 'Local FAISS (Disk Index)'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleSyncWikiPages}
+              disabled={isSyncingWiki}
+              className="studio-btn-secondary shrink-0"
+              title="Sync Notion or Confluence workspace pages"
+            >
+              {isSyncingWiki ? <Loader2 className="h-4 w-4 animate-spin" /> : <BookOpen className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />}
+              <span>{ragStatus.wikiSyncConnected ? `Sync ${ragStatus.wikiProvider}` : 'Import Notion / Wiki'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="studio-btn-primary shrink-0"
+            >
+              <UploadCloud className="h-4 w-4" />
+              <span>Upload Document</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -585,36 +910,36 @@ export const DocumentAnalysisView: React.FC = () => {
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
-        className={`rounded-3xl border-2 border-dashed p-8 text-center transition-all cursor-pointer shadow-2xs group relative ${
+        className={`rounded-3xl border-2 border-dashed p-8 text-center transition-all cursor-pointer group relative ${
           isDragging
-            ? 'border-indigo-600 bg-indigo-50/70 scale-[1.01] ring-4 ring-indigo-500/20'
+            ? 'border-indigo-600 bg-indigo-50/70 scale-[1.01] ring-4 ring-indigo-500/20 dark:bg-indigo-500/15'
             : isUploading
-            ? 'border-indigo-300 bg-indigo-50/30'
-            : 'border-indigo-200 bg-white hover:border-indigo-400 hover:bg-indigo-50/20'
+            ? 'border-indigo-300 bg-indigo-50/30 dark:bg-indigo-500/10'
+            : 'border-indigo-200 bg-white hover:border-indigo-400 hover:bg-indigo-50/20 dark:border-slate-700 dark:bg-slate-900/90 dark:hover:border-indigo-500/50 dark:hover:bg-slate-900'
         }`}
       >
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 group-hover:scale-110 transition-transform mb-3">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 group-hover:scale-105 transition-transform mb-3 dark:bg-indigo-500/15 dark:text-indigo-400">
           {isUploading ? (
-            <Loader2 className="h-7 w-7 animate-spin text-indigo-600" />
+            <Loader2 className="h-6 w-6 animate-spin text-indigo-600 dark:text-indigo-400" />
           ) : (
-            <UploadCloud className="h-7 w-7" />
+            <UploadCloud className="h-6 w-6" />
           )}
         </div>
 
-        <h3 className="text-sm font-bold text-slate-900 mb-1">
+        <h3 className="text-sm font-bold text-[#172554] mb-1 dark:text-white">
           {isUploading ? 'Indexing Document...' : isDragging ? 'Drop Document Here' : 'Upload Documents for AI Analysis'}
         </h3>
-        <p className="text-xs text-slate-500 max-w-sm mx-auto mb-3">
+        <p className="text-xs text-slate-500 max-w-sm mx-auto mb-3 dark:text-slate-400">
           {isUploading
             ? uploadProgress
-            : 'Drag and drop your files here or click to browse. Files are chunked and converted to local vectors.'}
+            : 'Drag and drop files here or click to browse. Files are chunked and converted to vectors.'}
         </p>
 
         <div className="flex flex-wrap items-center justify-center gap-2">
-          <span className="inline-block rounded-md bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600">
-            Max 25MB per file • PDF, DOCX, CSV, TXT, Markdown, JSON
+          <span className="inline-block rounded-md bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+            Max 25MB • PDF, DOCX, CSV, TXT, Markdown, JSON
           </span>
-          <span className="inline-block rounded-md bg-emerald-50 text-emerald-700 px-2 py-0.5 text-[10px] font-bold">
+          <span className="inline-block rounded-md bg-emerald-50 text-emerald-700 px-2 py-0.5 text-[10px] font-semibold dark:bg-emerald-500/15 dark:text-emerald-300">
             Auto-Chunking & Verification
           </span>
         </div>
@@ -623,10 +948,10 @@ export const DocumentAnalysisView: React.FC = () => {
       {/* Ready Documents List */}
       <div>
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-            Indexed Documents Ready for Querying ({documents.length})
+          <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Indexed Documents ({documents.length})
           </h2>
-          <span className="text-[11px] text-slate-400">Click any card to select for Q&A</span>
+          <span className="text-[11px] text-slate-400 dark:text-slate-500">Click any card to select for Q&A</span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -636,43 +961,43 @@ export const DocumentAnalysisView: React.FC = () => {
               <div
                 key={doc.id || idx}
                 onClick={() => setSelectedDocName(doc.name)}
-                className={`rounded-2xl border p-5 bg-white shadow-2xs transition-all cursor-pointer relative group ${
+                className={`studio-card studio-card-hover p-5 cursor-pointer relative group ${
                   isSelected
-                    ? 'border-indigo-500 ring-2 ring-indigo-500/20 shadow-md'
-                    : 'border-slate-200/90 hover:border-slate-300'
+                    ? 'border-indigo-500 ring-2 ring-indigo-500/20 dark:border-indigo-400'
+                    : ''
                 }`}
               >
                 <div className="flex items-start justify-between mb-2">
                   <div className="flex items-center gap-2.5">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-50 border border-slate-100 font-bold shrink-0">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-50 border border-slate-100 font-bold shrink-0 dark:bg-slate-800 dark:border-slate-700">
                       {getFileIcon(doc.name)}
                     </div>
                     <div>
-                      <h4 className="text-xs font-bold text-slate-900 break-all">{doc.name}</h4>
-                      <span className="text-[10px] text-slate-400">
+                      <h4 className="text-xs font-bold text-[#172554] break-all dark:text-white">{doc.name}</h4>
+                      <span className="text-[10px] text-slate-400 dark:text-slate-500">
                         {doc.size} • {doc.pages} page{doc.pages > 1 ? 's' : ''}{doc.chunksCount ? ` • ${doc.chunksCount} chunks` : ''}
                       </span>
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
-                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 border border-emerald-200/60">
+                    <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 border border-emerald-200/60 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30">
                       {doc.status}
                     </span>
                     <button
                       type="button"
-                      title="Remove document"
+                      title="Delete document and purge vectors"
                       onClick={(e) => handleDeleteDoc(doc.name, e)}
-                      className="opacity-0 group-hover:opacity-100 hover:text-rose-600 text-slate-400 p-1 transition-opacity rounded"
+                      className="opacity-70 group-hover:opacity-100 hover:text-rose-600 text-slate-400 p-1 transition-opacity rounded dark:hover:text-rose-400"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 </div>
 
-                <p className="text-xs text-slate-500 mb-3 leading-relaxed line-clamp-2">{doc.summary}</p>
+                <p className="text-xs text-slate-500 mb-3 leading-relaxed line-clamp-2 dark:text-slate-400">{doc.summary}</p>
 
-                <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
-                  <div className="flex items-center gap-1 font-semibold text-indigo-600">
+                <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs dark:border-slate-800">
+                  <div className="flex items-center gap-1 font-semibold text-indigo-600 dark:text-indigo-400">
                     <span>{isSelected ? 'Currently Selected' : 'Select for Q&A'}</span>
                     <ArrowRight className="h-3 w-3" />
                   </div>
@@ -684,7 +1009,7 @@ export const DocumentAnalysisView: React.FC = () => {
                         setSelectedDocName(doc.name);
                         setShowContentModal(true);
                       }}
-                      className="text-[11px] text-slate-500 hover:text-indigo-600 flex items-center gap-1"
+                      className="text-[11px] text-slate-500 hover:text-indigo-600 flex items-center gap-1 dark:text-slate-400 dark:hover:text-indigo-300"
                     >
                       <Eye className="h-3 w-3" />
                       <span>Inspect Chunks</span>
@@ -699,20 +1024,19 @@ export const DocumentAnalysisView: React.FC = () => {
 
       {/* Interactive Q&A Input & Suggested Questions */}
       {activeDoc && (
-        <div className="rounded-2xl border border-indigo-100 bg-white p-5 shadow-2xs space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
+        <div className="studio-card p-5 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
             <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-indigo-600" />
-              <h3 className="text-xs font-bold text-slate-900">
-                Ask Questions about: <span className="text-indigo-600 font-mono">{activeDoc.name}</span>
+              <Sparkles className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+              <h3 className="text-xs font-bold text-[#172554] dark:text-white">
+                Ask Questions about: <span className="text-indigo-600 font-mono dark:text-indigo-400">{activeDoc.name}</span>
               </h3>
             </div>
-            <span className="text-[11px] font-medium text-emerald-600 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-full self-start sm:self-auto">
+            <span className="text-[11px] font-medium text-emerald-600 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-md self-start sm:self-auto dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30">
               Ground Truth Verification Enabled
             </span>
           </div>
 
-          {/* Question Input Form */}
           <div className="flex gap-2">
             <input
               type="text"
@@ -720,13 +1044,13 @@ export const DocumentAnalysisView: React.FC = () => {
               onChange={(e) => setQueryInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleQueryDocument()}
               placeholder={`Ask anything about ${activeDoc.name} (type /chart to generate charts)...`}
-              className="flex-1 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2 text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 font-sans"
+              className="studio-input flex-1 px-3.5 py-2 text-xs"
             />
             <button
               type="button"
               onClick={() => handleQueryDocument()}
               disabled={isQuerying || !queryInput.trim()}
-              className="rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 disabled:opacity-50 text-white px-4 py-2 text-xs font-semibold shadow-xs flex items-center gap-1.5 transition-all shrink-0"
+              className="studio-btn-primary shrink-0"
             >
               {isQuerying ? (
                 <>
@@ -742,56 +1066,128 @@ export const DocumentAnalysisView: React.FC = () => {
             </button>
           </div>
 
-          {/* Quick Action Chips */}
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-            <span className="text-slate-400 font-medium mr-1">Quick Prompts:</span>
-            {[
-              { label: '📊 Generate Chart (\\chart)', q: '\\chart Extract key figures, numerical data, and metrics from this document and visualize them in a chart with analytical breakdown.' },
-              { label: 'Summarize Key Takeaways', q: 'Provide a structured summary of the core recommendations in 4 bullet points.' },
-              { label: 'Security & Compliance', q: 'What security policies, access controls, or compliance rules are described?' },
-              { label: 'Key Metrics & Data', q: 'Extract all numerical figures, statistics, and performance metrics mentioned.' },
-              { label: 'Action Items', q: 'What are the concrete next steps and actionable implementation items?' }
-            ].map((chip, cIdx) => (
+          {/* Conditional Quick Prompt: ONLY Generate Chart when document contains chartable data */}
+          {docHasChartData(activeDoc) && (
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
               <button
-                key={cIdx}
                 type="button"
                 onClick={() => {
-                  setQueryInput(chip.q);
-                  handleQueryDocument(chip.q);
+                  const chartPrompt =
+                    '\\chart Extract key figures, numerical data, and metrics from this document and visualize them in a chart with analytical breakdown.';
+                  setQueryInput(chartPrompt);
+                  handleQueryDocument(chartPrompt);
                 }}
-                className={`rounded-lg px-2.5 py-1 text-xs transition-colors border ${
-                  chip.label.includes('\\chart')
-                    ? 'bg-indigo-50/90 border-indigo-200 text-indigo-700 font-semibold hover:bg-indigo-100'
-                    : 'bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 border-slate-200/60 text-slate-600'
+                className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs transition-colors border bg-indigo-50/90 border-indigo-200 text-indigo-700 font-semibold hover:bg-indigo-100 dark:bg-indigo-500/15 dark:border-indigo-500/30 dark:text-indigo-300"
+              >
+                <BarChart3 className="h-3.5 w-3.5" />
+                <span>Generate Chart (\chart)</span>
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Human-in-the-Loop (HITL) Sensitivity & Ambiguity Clarification Gate */}
+      {pendingHitl && (
+        <div
+          className={`studio-card p-5 space-y-4 border-2 ${
+            pendingHitl.hitlType === 'sensitive'
+              ? 'border-amber-300 bg-amber-50/40 dark:border-amber-500/40 dark:bg-amber-500/10'
+              : 'border-indigo-300 bg-indigo-50/40 dark:border-indigo-500/40 dark:bg-indigo-500/10'
+          }`}
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start gap-2.5">
+              <div
+                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
+                  pendingHitl.hitlType === 'sensitive'
+                    ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300'
+                    : 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300'
                 }`}
               >
-                {chip.label}
+                {pendingHitl.hitlType === 'sensitive' ? (
+                  <ShieldCheck className="h-4 w-4" />
+                ) : (
+                  <AlertCircle className="h-4 w-4" />
+                )}
+              </div>
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  {pendingHitl.hitlType === 'sensitive'
+                    ? 'Human-in-the-Loop • Sensitive Data Policy'
+                    : 'Human-in-the-Loop • Query Clarification'}
+                  {pendingHitl.vectorStoreUsed ? ` • ${pendingHitl.vectorStoreUsed}` : ''}
+                </span>
+                <h4 className="text-sm font-bold text-[#172554] dark:text-white mt-0.5">
+                  {pendingHitl.prompt}
+                </h4>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setPendingHitl(null)}
+              className="text-xs font-semibold text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+            >
+              Cancel
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+            {pendingHitl.options.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                disabled={isQuerying}
+                onClick={() =>
+                  handleQueryDocument(
+                    pendingHitl.originalQuestion,
+                    opt.id,
+                    hitlCustomText.trim() || undefined
+                  )
+                }
+                className="text-left rounded-2xl border border-slate-200 bg-white p-3.5 hover:border-indigo-500 hover:bg-indigo-50/40 transition-all dark:border-slate-700 dark:bg-slate-900 dark:hover:border-indigo-400"
+              >
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <span className="text-xs font-bold text-[#172554] dark:text-white">
+                    {opt.label}
+                  </span>
+                  {opt.recommended && (
+                    <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+                      Recommended
+                    </span>
+                  )}
+                </div>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  {opt.description}
+                </p>
               </button>
             ))}
           </div>
 
-          {/* Dynamic Suggested Questions */}
-          {activeDoc.suggestedQuestions && activeDoc.suggestedQuestions.length > 0 && (
-            <div className="pt-2">
-              <span className="text-[11px] font-bold text-slate-600 block mb-2">
-                Suggested Questions Tailored for This Document:
-              </span>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                {activeDoc.suggestedQuestions.map((q, qIdx) => (
-                  <button
-                    key={qIdx}
-                    type="button"
-                    onClick={() => {
-                      setQueryInput(q);
-                      handleQueryDocument(q);
-                    }}
-                    className="text-left rounded-xl bg-slate-50 hover:bg-indigo-50/80 p-3 text-slate-700 hover:text-indigo-900 transition-colors border border-slate-100 flex items-center justify-between group"
-                  >
-                    <span className="line-clamp-2">{q}</span>
-                    <ArrowRight className="h-3.5 w-3.5 text-slate-400 group-hover:text-indigo-600 shrink-0 ml-2" />
-                  </button>
-                ))}
-              </div>
+          {pendingHitl.allowCustomText && (
+            <div className="flex gap-2 pt-1">
+              <input
+                type="text"
+                value={hitlCustomText}
+                onChange={(e) => setHitlCustomText(e.target.value)}
+                placeholder="Or add custom clarification guidance (optional)..."
+                className="studio-input flex-1 px-3 py-1.5 text-xs"
+              />
+              <button
+                type="button"
+                disabled={isQuerying || !hitlCustomText.trim()}
+                onClick={() =>
+                  handleQueryDocument(
+                    pendingHitl.originalQuestion,
+                    pendingHitl.options[0]?.id || 'combine_all',
+                    hitlCustomText.trim()
+                  )
+                }
+                className="studio-btn-primary py-1.5 px-3 text-xs"
+              >
+                Apply Notes
+              </button>
             </div>
           )}
         </div>
@@ -801,14 +1197,14 @@ export const DocumentAnalysisView: React.FC = () => {
       {qaHistory.length > 0 && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
-              <ShieldCheck className="h-4 w-4 text-emerald-600" />
-              <span>Verified Document Q&A & Answer Validation ({qaHistory.length})</span>
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5 dark:text-slate-400">
+              <ShieldCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+              <span>Verified Document Q&A ({qaHistory.length})</span>
             </h2>
             <button
               type="button"
               onClick={() => setQaHistory([])}
-              className="text-[11px] text-slate-400 hover:text-rose-600"
+              className="text-[11px] text-slate-400 hover:text-rose-600 dark:hover:text-rose-400"
             >
               Clear History
             </button>
@@ -818,22 +1214,21 @@ export const DocumentAnalysisView: React.FC = () => {
             {qaHistory.map((item, idx) => (
               <div
                 key={idx}
-                className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4"
+                className="studio-card p-5 space-y-4"
               >
-                {/* Question Header */}
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-2">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-indigo-100 text-indigo-700 text-xs font-bold">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold dark:bg-indigo-500/20 dark:text-indigo-300">
                       Q
                     </span>
-                    <h4 className="text-xs font-bold text-slate-900">{item.question}</h4>
+                    <h4 className="text-xs font-bold text-[#172554] dark:text-white">{item.question}</h4>
                   </div>
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
                       onClick={() => handleCopy(item.answer)}
                       title="Copy Answer"
-                      className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-slate-50 rounded-lg transition-colors"
+                      className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-slate-50 rounded-lg transition-colors dark:hover:bg-slate-800 dark:hover:text-indigo-400"
                     >
                       <Copy className="h-3.5 w-3.5" />
                     </button>
@@ -841,74 +1236,150 @@ export const DocumentAnalysisView: React.FC = () => {
                       type="button"
                       onClick={() => handleOpenInFullChat(item.question, item.answer)}
                       title="Open in Full Chat"
-                      className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-slate-50 rounded-lg transition-colors"
+                      className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-slate-50 rounded-lg transition-colors dark:hover:bg-slate-800 dark:hover:text-indigo-400"
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 </div>
 
-                {/* AI Answer with Chart Support */}
                 {renderDocAnswer(item.answer)}
 
-                {/* Answer Validation Card */}
                 {item.validation && (
-                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-3.5 space-y-3">
+                  <div
+                    className={`rounded-xl border p-3.5 space-y-3 ${
+                      item.validation.groundingScore >= 60
+                        ? 'border-emerald-200 bg-emerald-50/40 dark:border-emerald-500/30 dark:bg-emerald-500/10'
+                        : 'border-amber-200 bg-amber-50/50 dark:border-amber-500/30 dark:bg-amber-500/10'
+                    }`}
+                  >
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                        {item.validation.groundingScore >= 60 ? (
+                          <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 dark:text-emerald-400" />
+                        ) : (
+                          <AlertCircle className="h-4 w-4 text-amber-600 shrink-0 dark:text-amber-400" />
+                        )}
                         <div>
-                          <span className="text-xs font-bold text-emerald-950">
+                          <span
+                            className={`text-xs font-bold ${
+                              item.validation.groundingScore >= 60
+                                ? 'text-emerald-950 dark:text-emerald-200'
+                                : 'text-amber-950 dark:text-amber-200'
+                            }`}
+                          >
                             Answer Validation: {item.validation.status}
                           </span>
-                          <span className="text-[11px] text-emerald-800 block">
+                          <span
+                            className={`text-[11px] block ${
+                              item.validation.groundingScore >= 60
+                                ? 'text-emerald-800 dark:text-emerald-300'
+                                : 'text-amber-800 dark:text-amber-300'
+                            }`}
+                          >
                             {item.validation.verdict}
                           </span>
                         </div>
                       </div>
 
-                      {/* Score Badge */}
                       <div className="flex items-center gap-2 self-start sm:self-auto">
                         <div className="text-right">
-                          <span className="text-[10px] text-slate-500 uppercase tracking-wider block font-semibold">
-                            Faithfulness Score
+                          <span className="text-[10px] text-slate-500 uppercase tracking-wider block font-semibold dark:text-slate-400">
+                            Faithfulness
                           </span>
-                          <span className="text-xs font-bold text-emerald-700">
+                          <span
+                            className={`text-xs font-bold ${
+                              item.validation.groundingScore >= 60
+                                ? 'text-emerald-700 dark:text-emerald-300'
+                                : 'text-amber-700 dark:text-amber-300'
+                            }`}
+                          >
                             {item.validation.groundingScore}% Grounded
                           </span>
                         </div>
-                        <div className="h-8 w-8 rounded-full border-2 border-emerald-500 bg-emerald-100 flex items-center justify-center font-bold text-emerald-800 text-[11px]">
+                        <div
+                          className={`h-8 w-8 rounded-full border-2 flex items-center justify-center font-bold text-[11px] ${
+                            item.validation.groundingScore >= 60
+                              ? 'border-emerald-500 bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200'
+                              : 'border-amber-500 bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200'
+                          }`}
+                        >
                           {item.validation.groundingScore}
                         </div>
                       </div>
                     </div>
 
-                    {/* Citations */}
                     {item.validation.citations && item.validation.citations.length > 0 && (
                       <div className="flex items-center gap-1.5 flex-wrap pt-1 text-[11px]">
-                        <span className="font-semibold text-slate-600">Referenced Citations:</span>
+                        <span className="font-semibold text-slate-600 dark:text-slate-300">Citations:</span>
                         {item.validation.citations.map((cite, cIdx) => (
                           <span
                             key={cIdx}
-                            className="bg-white border border-emerald-300 text-emerald-800 font-semibold px-2 py-0.5 rounded-md text-[10px]"
+                            className="bg-white border border-emerald-300 text-emerald-800 font-semibold px-2 py-0.5 rounded-md text-[10px] dark:bg-slate-900 dark:border-emerald-500/30 dark:text-emerald-300"
                           >
                             {cite}
                           </span>
                         ))}
+                        {item.validation.vectorStoreUsed && (
+                          <span className="bg-indigo-50 border border-indigo-200 text-indigo-700 font-semibold px-2 py-0.5 rounded-md text-[10px] dark:bg-indigo-500/15 dark:border-indigo-500/30 dark:text-indigo-300">
+                            {item.validation.vectorStoreUsed}
+                          </span>
+                        )}
+                        {typeof item.validation.topSimilarity === 'number' && (
+                          <span className="bg-white border border-slate-200 text-slate-600 font-semibold px-2 py-0.5 rounded-md text-[10px] dark:bg-slate-900 dark:border-slate-700 dark:text-slate-300">
+                            Sim: {(item.validation.topSimilarity * 100).toFixed(0)}%
+                          </span>
+                        )}
+                        {item.validation.rerankerUsed && (
+                          <span className="bg-emerald-50 border border-emerald-200 text-emerald-700 font-semibold px-2 py-0.5 rounded-md text-[10px] dark:bg-emerald-500/15 dark:border-emerald-500/30 dark:text-emerald-300">
+                            Reranked: {item.validation.rerankerUsed}
+                            {typeof item.validation.candidatesScanned === 'number' ? ` (${item.validation.candidatesScanned} -> ${item.validation.chunksAnalyzed})` : ''}
+                          </span>
+                        )}
+                        {item.validation.queryIntent === 'analytical' && (
+                          <span className="bg-sky-50 border border-sky-200 text-sky-700 font-semibold px-2 py-0.5 rounded-md text-[10px] dark:bg-sky-500/15 dark:border-sky-500/30 dark:text-sky-300">
+                            Analytical Evaluation
+                          </span>
+                        )}
+                        {item.validation.correctiveRetryApplied && (
+                          <span className="bg-violet-50 border border-violet-200 text-violet-700 font-semibold px-2 py-0.5 rounded-md text-[10px] dark:bg-violet-500/15 dark:border-violet-500/30 dark:text-violet-300">
+                            Self-Verified Retry
+                          </span>
+                        )}
+                        {item.validation.embeddingModel && (
+                          <span className="bg-white border border-slate-200 text-slate-600 font-mono px-2 py-0.5 rounded-md text-[10px] dark:bg-slate-900 dark:border-slate-700 dark:text-slate-300">
+                            {item.validation.embeddingModel}
+                          </span>
+                        )}
+                        {item.validation.hitlApplied && (
+                          <span className="bg-amber-50 border border-amber-200 text-amber-800 font-semibold px-2 py-0.5 rounded-md text-[10px] dark:bg-amber-500/15 dark:border-amber-500/30 dark:text-amber-300">
+                            HITL: {item.validation.hitlApplied}
+                          </span>
+                        )}
+                        {item.validation.sourceUrl && (
+                          <a
+                            href={item.validation.sourceUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 bg-white border border-slate-200 text-indigo-600 font-semibold px-2 py-0.5 rounded-md text-[10px] hover:underline dark:bg-slate-900 dark:border-slate-700 dark:text-indigo-400"
+                          >
+                            <ExternalLink className="h-2.5 w-2.5" />
+                            Source Page
+                          </a>
+                        )}
                       </div>
                     )}
 
-                    {/* Source Evidence Excerpts Accordion */}
                     {item.validation.sourceExcerpts && item.validation.sourceExcerpts.length > 0 && (
-                      <div className="pt-2 border-t border-emerald-200/60">
+                      <div className="pt-2 border-t border-emerald-200/60 dark:border-emerald-500/20">
                         <button
                           type="button"
                           onClick={() => setShowExcerpts(!showExcerpts)}
-                          className="flex items-center justify-between w-full text-[11px] font-semibold text-emerald-900 hover:text-emerald-700"
+                          className="flex items-center justify-between w-full text-[11px] font-semibold text-emerald-900 hover:text-emerald-700 dark:text-emerald-300"
                         >
                           <span className="flex items-center gap-1">
                             <BookOpen className="h-3 w-3" />
-                            <span>Inspect Exact Source Excerpts ({item.validation.sourceExcerpts.length})</span>
+                            <span>Inspect Source Excerpts ({item.validation.sourceExcerpts.length})</span>
                           </span>
                           {showExcerpts ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
                         </button>
@@ -918,11 +1389,18 @@ export const DocumentAnalysisView: React.FC = () => {
                             {item.validation.sourceExcerpts.map((exc, eIdx) => (
                               <div
                                 key={eIdx}
-                                className="rounded-lg bg-white/90 p-2.5 border border-emerald-200/80 text-[11px] text-slate-700 font-mono"
+                                className="rounded-lg bg-white/90 p-2.5 border border-emerald-200/80 text-[11px] text-slate-700 font-mono dark:bg-slate-900 dark:border-emerald-500/20 dark:text-slate-300"
                               >
-                                <span className="font-semibold text-emerald-800 uppercase block mb-1 text-[10px]">
-                                  [Source Quote from Page {exc.page}]:
-                                </span>
+                                <div className="flex items-center justify-between mb-1">
+                                  <span className="font-semibold text-emerald-800 uppercase text-[10px] dark:text-emerald-400">
+                                    [Source Quote from Page {exc.page}]:
+                                  </span>
+                                  {typeof exc.rerankScore === 'number' && (
+                                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30">
+                                      Relevance {(exc.rerankScore * 100).toFixed(0)}%
+                                    </span>
+                                  )}
+                                </div>
                                 "{exc.excerpt}"
                               </div>
                             ))}
@@ -940,25 +1418,25 @@ export const DocumentAnalysisView: React.FC = () => {
 
       {/* Inspect Document Text Modal */}
       {showContentModal && activeDoc && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
-          <div className="w-full max-w-2xl rounded-2xl bg-white p-5 shadow-2xl space-y-4 max-h-[85vh] flex flex-col">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 dark:bg-black/70">
+          <div className="studio-card w-full max-w-2xl p-5 shadow-2xl space-y-4 max-h-[85vh] flex flex-col">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-2">
-                <FileText className="h-4 w-4 text-indigo-600" />
-                <h3 className="text-xs font-bold text-slate-900">
+                <FileText className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+                <h3 className="text-xs font-bold text-[#172554] dark:text-white">
                   Extracted Document Content: {activeDoc.name}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setShowContentModal(false)}
-                className="text-slate-400 hover:text-slate-600 text-sm font-bold"
+                className="text-slate-400 hover:text-slate-600 text-sm font-bold dark:hover:text-white"
               >
                 ✕
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto rounded-xl bg-slate-50 p-4 font-mono text-xs text-slate-800 whitespace-pre-wrap leading-relaxed border border-slate-200/80">
+            <div className="flex-1 overflow-y-auto rounded-xl bg-slate-50 p-4 font-mono text-xs text-slate-800 whitespace-pre-wrap leading-relaxed border border-slate-200/80 dark:bg-slate-950 dark:text-slate-200 dark:border-slate-800">
               {activeDoc.content || activeDoc.previewSnippet || 'No text extracted.'}
             </div>
 
@@ -966,7 +1444,7 @@ export const DocumentAnalysisView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowContentModal(false)}
-                className="rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-1.5 text-xs font-semibold"
+                className="studio-btn-secondary"
               >
                 Close
               </button>
@@ -974,6 +1452,7 @@ export const DocumentAnalysisView: React.FC = () => {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 };

@@ -4,11 +4,13 @@
  */
 
 import React, { useEffect } from 'react';
+import { MotionConfig, AnimatePresence } from 'motion/react';
 import { AppProvider, useApp } from './context/AppContext';
 import { Navbar } from './components/Navbar';
 import { Sidebar } from './components/Sidebar';
 import { RightPanel } from './components/RightPanel';
 import { ToastContainer } from './components/ToastContainer';
+import { PageTransition } from './components/ui/MotionPrimitives';
 import { HomeView } from './components/views/HomeView';
 import { ChatView } from './components/views/ChatView';
 import { ExploreModelsView } from './components/views/ExploreModelsView';
@@ -100,24 +102,33 @@ const MainContent: React.FC = () => {
 
   if (!isAppReady) {
     return (
-      <div className="flex h-screen w-screen items-center justify-center bg-[#F8FAFF]">
-        <Loader2 className="w-10 h-10 text-indigo-600 animate-spin" />
+      <div className="flex h-screen w-screen flex-col items-center justify-center gap-3 bg-[#F8FAFF] dark:bg-[#0B1120]">
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-600/10 dark:bg-indigo-500/20">
+          <Loader2 className="w-6 h-6 text-indigo-600 dark:text-indigo-400 animate-spin" />
+        </div>
+        <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Initializing AuraAI workspace...</p>
       </div>
     );
   }
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#F8FAFF]">
-      <Navbar />
-      <div className="flex flex-1 overflow-hidden">
-        <Sidebar />
-        <main className="flex-1 overflow-hidden flex flex-col">
-          {renderCurrentView()}
-        </main>
-        <RightPanel />
+    <MotionConfig reducedMotion="user">
+      <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#F8FAFF] dark:bg-[#0B1120] transition-colors duration-200">
+        <Navbar />
+        <div className="flex flex-1 overflow-hidden">
+          <Sidebar />
+          <main className="flex-1 overflow-hidden flex flex-col relative">
+            <AnimatePresence mode="wait">
+              <PageTransition viewKey={currentView} className="flex-1 overflow-hidden flex flex-col h-full">
+                {renderCurrentView()}
+              </PageTransition>
+            </AnimatePresence>
+          </main>
+          <RightPanel />
+        </div>
+        <ToastContainer />
       </div>
-      <ToastContainer />
-    </div>
+    </MotionConfig>
   );
 };
 

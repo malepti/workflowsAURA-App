@@ -8,6 +8,7 @@ from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
 
 from app.core.config import settings
+from app.core.guardrails import guardrail_engine
 
 router = APIRouter()
 
@@ -214,7 +215,7 @@ def analyze_intent_and_build_dag(prompt: str) -> Dict[str, Any]:
             "iconName": "Database",
             "status": "idle",
             "config": {
-                "connectionString": "postgresql://postgres:postgres123@localhost:5432/MVAI",
+                "connectionString": "${DATABASE_URL}",
                 "query": db_query,
                 "description": db_desc
             },
@@ -346,6 +347,10 @@ async def generate_workflow_from_text(req: WorkflowGenerateRequest):
     if not user_intent:
         raise HTTPException(status_code=400, detail="User intent prompt cannot be empty.")
 
+    guard_res = guardrail_engine.inspect_input(user_intent, profile="chat")
+    if not guard_res.allowed:
+        raise HTTPException(status_code=400, detail=guard_res.blocked_reason)
+
     # High-quality heuristic and model synthesis
-    dag_result = analyze_intent_and_build_dag(user_intent)
+    dag_result = analyze_intent_and_build_dag(guard_res.sanitized_text)
     return dag_result

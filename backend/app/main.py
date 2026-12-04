@@ -23,6 +23,12 @@ from app.api.documents import router as documents_router
 from app.api.prompt_studio import router as prompt_studio_router
 from app.api.workflows import router as workflows_router
 from app.api.presentation_studio import router as presentation_router
+from app.api.admin import router as admin_router
+from app.api.plugins import router as plugins_router
+from app.api.byok_keys import router as byok_keys_router
+from app.core.rate_limiter import RateLimitMiddleware, rate_limiter
+from app.core.guardrails import guardrail_engine
+from app.core.load_balancer import llm_load_balancer
 from pydantic import BaseModel
 from typing import Optional, List, Any
 
@@ -68,6 +74,9 @@ async def global_exception_handler(request, exc):
 
 
 
+# Distributed Sliding-Window Rate Limiter (inside CORS so 429s still carry CORS headers)
+app.add_middleware(RateLimitMiddleware)
+
 # CORS setup for React Vite frontend
 app.add_middleware(
     CORSMiddleware,
@@ -90,6 +99,9 @@ app.include_router(openai_compat_router, prefix="/api/v1/openai", tags=["openai-
 app.include_router(prompt_studio_router, prefix="/api/v1/prompts", tags=["prompt-studio"])
 app.include_router(workflows_router, prefix="/api/v1/workflows", tags=["workflows-generator"])
 app.include_router(presentation_router, prefix="/api/v1/presentation", tags=["presentation-studio"])
+app.include_router(admin_router, prefix="/api/v1/admin", tags=["admin-governance"])
+app.include_router(plugins_router, prefix="/api/v1/plugins", tags=["plugins"])
+app.include_router(byok_keys_router, prefix="/api/v1/byok-keys", tags=["byok-keys"])
 
 
 @app.get("/api/v1/health")
@@ -98,7 +110,18 @@ async def health_check():
         "status": "online",
         "service": "AuraAI FastAPI Platform",
         "version": "1.0.0",
-        "ollama_inference": "ready"
+        "ollama_inference": "ready",
+        "gateway": "active",
+        "ollama_nodes": llm_load_balancer.get_ollama_nodes(),
+    }
+
+@app.get("/api/v1/gateway/status")
+async def gateway_status():
+    return {
+        "status": "active",
+        "rate_limiter": rate_limiter.get_status(),
+        "guardrails": guardrail_engine.get_status(),
+        "load_balancer": llm_load_balancer.get_status(),
     }
 
 @app.get("/api/v1/models")

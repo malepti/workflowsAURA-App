@@ -3,6 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 from app.core.database import get_db
+from app.core.byok_store import list_byok_keys
 from app.api.deps import get_current_user
 from app.models.all_models import User, Conversation, EncryptedApiKey, CreditLedgerEntry, CreditAccount, GeneratedImage, DeveloperApiKey
 
@@ -26,9 +27,26 @@ async def sync_app_state(
     )
     conversations = result.scalars().all()
     
-    # Fetch User API Keys
+    # Fetch User API Keys (Vault + PostgreSQL)
+    vault_keys = await list_byok_keys(str(current_user.id))
     result = await db.execute(select(EncryptedApiKey).where(EncryptedApiKey.user_id == current_user.id))
     api_keys = result.scalars().all()
+    seen_key_ids = {k.get("id") for k in vault_keys if k.get("id")}
+    merged_api_keys = list(vault_keys)
+    for k in api_keys:
+        if k.id not in seen_key_ids:
+            merged_api_keys.append({
+                "id": k.id,
+                "provider": k.provider_id,
+                "providerName": str(k.provider_id).title(),
+                "displayName": k.display_name,
+                "keyMasked": k.key_masked,
+                "isActive": k.is_active,
+                "isValid": k.is_valid,
+                "lastTestedAt": "Synced",
+                "associatedModelCount": 2,
+                "createdAt": "",
+            })
     
     # Fetch Developer API Keys
     result = await db.execute(select(DeveloperApiKey).where(DeveloperApiKey.user_id == current_user.id))
@@ -117,16 +135,7 @@ async def sync_app_state(
                 ]
             } for c in conversations
         ],
-        "apiKeys": [
-            {
-                "id": k.id,
-                "provider": k.provider_id,
-                "displayName": k.display_name,
-                "keyMasked": k.key_masked,
-                "isActive": k.is_active,
-                "isValid": k.is_valid
-            } for k in api_keys
-        ],
+        "apiKeys": merged_api_keys,
         "developerApiKeys": [
             {
                 "id": k.id,
@@ -155,10 +164,10 @@ async def sync_app_state(
 
 
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 class DeductRequest(BaseModel):
-    amount: float
+    amount: float = Field(..., gt=0, le=10000)
     description: str
     modelId: str = "image-generation"
 

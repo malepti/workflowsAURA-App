@@ -24,6 +24,22 @@ export const ALL_SLASH_COMMANDS: SlashCommand[] = [
     instruction: 'System Instruction: Operate strictly in Human-in-the-Loop (HITL) Mode. Before deciding on implementation details, you MUST pause and output an interactive ```hitl_question ... ``` code block with options to solicit the user\'s guidance.'
   },
   {
+    command: '/image',
+    name: 'Generate Image',
+    description: 'Generate an AI image inline using your connected Image Generation Studio key & selected model',
+    icon: 'Sparkles',
+    category: 'utility',
+    instruction: 'System Instruction: Route this prompt directly to the configured Image Generation Studio provider and model.'
+  },
+  {
+    command: '\\image',
+    name: 'Generate Image',
+    description: 'Generate an AI image inline using your connected Image Generation Studio key & selected model',
+    icon: 'Sparkles',
+    category: 'utility',
+    instruction: 'System Instruction: Route this prompt directly to the configured Image Generation Studio provider and model.'
+  },
+  {
     command: '\\chart',
     name: 'Interactive Chart & Analysis',
     description: 'Render interactive chart (bar, line, area, pie) with full analytical explanation',

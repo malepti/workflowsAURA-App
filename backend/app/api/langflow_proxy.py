@@ -1,33 +1,66 @@
 import httpx
+import hmac
+import re
 import uuid
 import time
-from fastapi import APIRouter, HTTPException, Depends
-from pydantic import BaseModel
+from fastapi import APIRouter, HTTPException, Depends, Header
+from pydantic import BaseModel, Field
 from typing import Dict, Any, List, Optional
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
+from app.core.config import settings
 from app.core.database import get_db
+from app.api.deps import get_current_user_optional
+from app.models.all_models import User
 
 router = APIRouter()
 
 LANGFLOW_SERVICE_URL = "http://localhost:7860"
+_SAFE_FLOW_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 
 class FlowRunRequest(BaseModel):
     flow_id: Optional[str] = "custom_flow"
     user_email: Optional[str] = "Venkatesh"
     inputs: Dict[str, Any] = {}
     tweaks: Optional[Dict[str, Any]] = None
-    credits_cost: Optional[float] = 0.5
+    credits_cost: Optional[float] = Field(default=0.5, gt=0, le=10000)
 
 class DeductWorkflowCreditsRequest(BaseModel):
     user_email: Optional[str] = "Venkatesh"
-    amount: float = 0.25
+    amount: float = Field(default=0.25, gt=0, le=10000)
     flow_id: Optional[str] = None
     node_name: Optional[str] = None
     action: str = "workflow_execution"
     description: Optional[str] = "workflowsAURA Execution"
     model_id: Optional[str] = "workflowsAURA"
+
+
+def _is_internal_service_authorized(x_internal_service_token: Optional[str]) -> bool:
+    configured = (getattr(settings, "INTERNAL_SERVICE_SECRET", "") or "").strip()
+    if not configured:
+        return False
+    return bool(x_internal_service_token) and hmac.compare_digest(x_internal_service_token.encode(), configured.encode())
+
+
+async def _resolve_billing_user(
+    db: AsyncSession,
+    current_user: Optional[User],
+    requested_email: Optional[str],
+    x_internal_service_token: Optional[str],
+) -> Optional[User]:
+    # Authenticated callers always bill only their own account (blocks cross-user IDOR)
+    if current_user and getattr(current_user, "id", None) != "guest_user_default":
+        return current_user
+    if getattr(settings, "INTERNAL_SERVICE_SECRET", "") and not _is_internal_service_authorized(x_internal_service_token):
+        raise HTTPException(status_code=401, detail="Authentication or valid internal service token required.")
+    if requested_email:
+        user_query = await db.execute(select(User).where(User.email == requested_email.strip()))
+        user = user_query.scalars().first()
+        if user:
+            return user
+    user_query = await db.execute(select(User))
+    return user_query.scalars().first()
 
 @router.get("/health")
 async def check_langflow_health():
@@ -91,24 +124,19 @@ async def list_langflow_templates():
 @router.post("/deduct-credits")
 async def deduct_workflow_credits_api(
     req: DeductWorkflowCreditsRequest,
-    db: AsyncSession = Depends(get_db)
+    current_user: User = Depends(get_current_user_optional),
+    x_internal_service_token: Optional[str] = Header(None),
+    db: AsyncSession = Depends(get_db),
 ):
     """
     Deducts user credits when building components, running flows, or using
     the AuraAI Workflows / Langflow microservice.
     """
-    from app.models.all_models import User, CreditAccount, CreditLedgerEntry
+    from app.models.all_models import CreditAccount, CreditLedgerEntry
 
     amount = max(0.01, round(float(req.amount), 4))
 
-    # Resolve user
-    user = None
-    if req.user_email:
-        user_query = await db.execute(select(User).where(User.email.ilike(f"%{req.user_email}%")))
-        user = user_query.scalars().first()
-    if not user:
-        user_query = await db.execute(select(User))
-        user = user_query.scalars().first()
+    user = await _resolve_billing_user(db, current_user, req.user_email, x_internal_service_token)
 
     if not user:
         return {"success": False, "error": "No user found"}
@@ -153,24 +181,23 @@ async def deduct_workflow_credits_api(
 @router.post("/run")
 async def run_langflow_workflow(
     payload: FlowRunRequest,
-    db: AsyncSession = Depends(get_db)
+    current_user: User = Depends(get_current_user_optional),
+    x_internal_service_token: Optional[str] = Header(None),
+    db: AsyncSession = Depends(get_db),
 ):
     """
     Execute a LangFlow workflow graph directly via backend proxy and deduct credits.
     """
-    from app.models.all_models import User, CreditAccount, CreditLedgerEntry
+    from app.models.all_models import CreditAccount, CreditLedgerEntry
+
+    flow_id_clean = (payload.flow_id or "custom_flow").strip()
+    if not _SAFE_FLOW_ID_RE.match(flow_id_clean):
+        raise HTTPException(status_code=400, detail="Invalid workflow flow_id format.")
 
     start_time = time.time()
     credits_to_deduct = max(0.01, round(float(payload.credits_cost or 0.5), 4))
 
-    # Resolve user
-    user = None
-    if payload.user_email:
-        user_query = await db.execute(select(User).where(User.email.ilike(f"%{payload.user_email}%")))
-        user = user_query.scalars().first()
-    if not user:
-        user_query = await db.execute(select(User))
-        user = user_query.scalars().first()
+    user = await _resolve_billing_user(db, current_user, payload.user_email, x_internal_service_token)
 
     credit_account = None
     if user:
@@ -187,7 +214,7 @@ async def run_langflow_workflow(
     try:
         async with httpx.AsyncClient(timeout=15.0) as client:
             res = await client.post(
-                f"{LANGFLOW_SERVICE_URL}/api/v1/run/{payload.flow_id}",
+                f"{LANGFLOW_SERVICE_URL}/api/v1/run/{flow_id_clean}",
                 json={"inputs": payload.inputs, "tweaks": payload.tweaks}
             )
             if res.status_code == 200:

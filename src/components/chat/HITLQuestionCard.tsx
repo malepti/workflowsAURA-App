@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
-import { UserCheck, Check, Sparkles, Send, ShieldCheck, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { motion } from 'motion/react';
+import { UserCheck, Check, Sparkles, ShieldCheck, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { HITLQuestion } from '../../types';
+import { easeTransition } from '../ui/MotionPrimitives';
 
 interface HITLQuestionCardProps {
   question: HITLQuestion;
@@ -55,11 +57,16 @@ export const HITLQuestionCard: React.FC<HITLQuestionCardProps> = ({
   };
 
   return (
-    <div className={`my-3.5 rounded-2xl border transition-all ${
-      isAnswered
-        ? 'border-emerald-200/90 bg-emerald-50/30'
-        : 'border-indigo-200/90 bg-gradient-to-b from-indigo-50/50 via-white to-white shadow-sm ring-1 ring-indigo-500/10'
-    } p-4 sm:p-5 space-y-4 font-sans text-slate-800`}>
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={easeTransition}
+      className={`my-3.5 rounded-2xl border transition-all ${
+        isAnswered
+          ? 'border-emerald-200/90 bg-emerald-50/30 dark:border-emerald-500/30 dark:bg-emerald-500/10'
+          : 'border-indigo-200/90 bg-gradient-to-b from-indigo-50/50 via-white to-white shadow-sm ring-1 ring-indigo-500/10 dark:border-indigo-500/30 dark:from-indigo-500/10 dark:via-slate-900 dark:to-slate-900'
+      } p-4 sm:p-5 space-y-4 font-sans text-slate-800 dark:text-slate-100`}
+    >
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-indigo-100/70 pb-3">
         <div className="flex items-center gap-2">
@@ -177,16 +184,16 @@ export const HITLQuestionCard: React.FC<HITLQuestionCardProps> = ({
 
       {/* Confirmation Submit Bar (only if pending) */}
       {!isAnswered && (
-        <div className="flex items-center justify-between gap-3 pt-2 border-t border-indigo-100/60">
-          <span className="text-[11px] text-slate-500 font-medium flex items-center gap-1">
-            <ShieldCheck className="h-3.5 w-3.5 text-indigo-600" />
+        <div className="flex items-center justify-between gap-3 pt-2 border-t border-indigo-100/60 dark:border-slate-800">
+          <span className="text-[11px] text-slate-500 font-medium flex items-center gap-1 dark:text-slate-400">
+            <ShieldCheck className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
             Selection directly steers the agent's next execution step
           </span>
           <button
             type="button"
             onClick={handleSubmit}
             disabled={isSubmitting || (selectedIds.length === 0 && !customText.trim())}
-            className="rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 disabled:opacity-50 text-white px-4 py-2 text-xs font-semibold shadow-sm flex items-center gap-1.5 transition-all hover:scale-[1.01] active:scale-[0.99]"
+            className="studio-btn-primary"
           >
             {isSubmitting ? (
               <span>Resuming Agent...</span>
@@ -199,6 +206,6 @@ export const HITLQuestionCard: React.FC<HITLQuestionCardProps> = ({
           </button>
         </div>
       )}
-    </div>
+    </motion.div>
   );
 };
