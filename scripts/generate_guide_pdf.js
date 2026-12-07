@@ -43,7 +43,7 @@ function checkPageBreak(neededHeight = 25) {
 // ------------------------------------
 // COVER / TITLE SECTION
 // ------------------------------------
-doc.setFillColor(79, 70, 229); // Indigo 600
+doc.setFillColor(37, 99, 235); // Cobalt Blue 600
 doc.roundedRect(margin, y, contentWidth, 34, 4, 4, 'F');
 
 doc.setFont('helvetica', 'bold');
@@ -63,13 +63,13 @@ doc.text('Official User Documentation • Version 1.2 • Light Theme Architectu
 y += 42;
 
 // Overview note
-doc.setFillColor(248, 250, 255);
+doc.setFillColor(248, 250, 252);
 doc.setDrawColor(226, 232, 240);
 doc.roundedRect(margin, y, contentWidth, 20, 3, 3, 'FD');
 
 doc.setFont('helvetica', 'bold');
 doc.setFontSize(9);
-doc.setTextColor(23, 37, 84);
+doc.setTextColor(15, 23, 42);
 doc.text('Overview & Objective:', margin + 4, y + 6);
 
 doc.setFont('helvetica', 'normal');
@@ -249,13 +249,13 @@ sections.forEach((sec) => {
   checkPageBreak(50);
 
   // Section Header Box
-  doc.setFillColor(238, 242, 255); // Indigo 50
-  doc.setDrawColor(199, 210, 254);
+  doc.setFillColor(239, 246, 255); // Blue 50
+  doc.setDrawColor(191, 219, 254);
   doc.roundedRect(margin, y, contentWidth, 10, 2, 2, 'FD');
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9);
-  doc.setTextColor(67, 56, 202); // Indigo 700
+  doc.setTextColor(29, 78, 216); // Blue 700
   doc.text(`STEP ${sec.step}: ${sec.area.toUpperCase()} — ${sec.title}`, margin + 3, y + 6.5);
 
   y += 14;

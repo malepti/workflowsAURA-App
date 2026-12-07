@@ -694,7 +694,7 @@ export const WorkflowBuilderView: React.FC = () => {
 
     return (
       <div
-        className={`flex flex-col bg-[#F8FAFF] dark:bg-[#0B1120] transition-colors ${
+        className={`flex flex-col bg-[#F8FAFC] dark:bg-[#090E1A] transition-colors ${
           isFullscreen
             ? 'fixed inset-0 z-50 p-2 bg-slate-900'
             : 'flex-1 h-full min-h-0 w-full p-3 sm:p-4 overflow-hidden flex flex-col gap-3'
@@ -703,12 +703,12 @@ export const WorkflowBuilderView: React.FC = () => {
         {/* Compact Header Bar */}
         <div className="studio-card px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shrink-0 dark:bg-indigo-500/15 dark:border-indigo-500/25 dark:text-indigo-400">
+            <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0 dark:bg-blue-500/15 dark:border-blue-500/25 dark:text-blue-400">
               <Server className="w-4.5 h-4.5" />
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-base font-bold text-[#172554] tracking-tight dark:text-white">workflowsAURA</h1>
+                <h1 className="text-base font-bold text-[#0F172A] tracking-tight dark:text-white">workflowsAURA</h1>
                 <span className="inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px] font-semibold rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
                   <StatusPulse status={langflowOnline === false ? 'offline' : 'online'} size="sm" />
                   <span>{langflowOnline === false ? 'Engine Offline' : 'Engine Online (3000 | 7860)'}</span>
@@ -739,7 +739,7 @@ export const WorkflowBuilderView: React.FC = () => {
               className="studio-btn-secondary p-2"
               title="Refresh Service Status"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${isCheckingLangflow ? 'animate-spin text-indigo-600 dark:text-indigo-400' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 ${isCheckingLangflow ? 'animate-spin text-blue-600 dark:text-blue-400' : ''}`} />
             </button>
 
             <a
@@ -748,7 +748,7 @@ export const WorkflowBuilderView: React.FC = () => {
               rel="noopener noreferrer"
               className="studio-btn-secondary py-1.5 px-3"
             >
-              <Globe className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+              <Globe className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
               <span>Open Tab</span>
             </a>
 
@@ -774,10 +774,10 @@ export const WorkflowBuilderView: React.FC = () => {
 
         {/* 100% Screen Height Fitting Microservice Frame */}
         <div
-          className={`studio-card overflow-hidden relative flex flex-col ${
+          className={`studio-card overflow-hidden relative flex flex-col min-w-0 ${
             isFullscreen
-              ? 'flex-1 h-[calc(100vh-75px)]'
-              : 'flex-1 min-h-0 w-full h-full'
+              ? 'flex-1 h-[calc(100dvh-75px)]'
+              : 'flex-1 min-h-[380px] w-full h-full'
           }`}
         >
           {isLocalhost && langflowOnline === false ? (
@@ -785,11 +785,11 @@ export const WorkflowBuilderView: React.FC = () => {
               <div className="w-14 h-14 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center mb-4 dark:bg-amber-500/15 dark:border-amber-500/30">
                 <Server className="w-7 h-7 text-amber-600 dark:text-amber-400" />
               </div>
-              <h4 className="text-base font-bold text-[#172554] mb-2 dark:text-white">
+              <h4 className="text-base font-bold text-[#0F172A] mb-2 dark:text-white">
                 AuraAI Workflows Microservice is Not Running on Port 7860
               </h4>
               <p className="text-xs text-slate-600 max-w-md mb-6 leading-relaxed dark:text-slate-400">
-                The local AuraAI Workflows daemon is currently not responding on <code className="bg-slate-100 text-indigo-700 font-mono px-1.5 py-0.5 rounded text-xs font-semibold dark:bg-slate-800 dark:text-indigo-300">http://localhost:7860</code>.
+                The local AuraAI Workflows daemon is currently not responding on <code className="bg-slate-100 text-blue-700 font-mono px-1.5 py-0.5 rounded text-xs font-semibold dark:bg-slate-800 dark:text-blue-300">http://localhost:7860</code>.
                 Switch to the native visual canvas immediately, or start the microservice in your terminal.
               </p>
 
@@ -808,20 +808,20 @@ export const WorkflowBuilderView: React.FC = () => {
                   disabled={isCheckingLangflow}
                   className="studio-btn-secondary py-2.5 px-4"
                 >
-                  <RefreshCw className={`w-3.5 h-3.5 ${isCheckingLangflow ? 'animate-spin text-indigo-600' : ''}`} />
+                  <RefreshCw className={`w-3.5 h-3.5 ${isCheckingLangflow ? 'animate-spin text-blue-600' : ''}`} />
                   Retry Connection
                 </button>
               </div>
 
               <div className="bg-slate-950 text-slate-200 rounded-xl p-3.5 max-w-md w-full text-left font-mono text-xs border border-slate-800">
-                <div className="text-[11px] text-slate-400 mb-1 font-sans font-medium">To run LangFlow locally:</div>
+                <div className="text-[11px] text-slate-400 mb-1 font-sans font-medium">To run workflowsAURA Studio locally:</div>
                 <div className="text-emerald-400 select-all">powershell -ExecutionPolicy Bypass -File .\start_langflow.ps1</div>
               </div>
             </div>
           ) : (
             <iframe
               src={targetUrl}
-              title="LangFlow Studio Microservice"
+              title="workflowsAURA Studio"
               className="w-full h-full border-0 flex-1 min-h-0 bg-white"
             />
           )}
@@ -831,16 +831,16 @@ export const WorkflowBuilderView: React.FC = () => {
   }
 
   return (
-    <div className="flex-1 bg-[#F8FAFF] text-slate-800 h-full min-h-0 overflow-y-auto p-4 md:p-6 flex flex-col relative dark:bg-[#0B1120] dark:text-slate-100">
+    <div className="flex-1 bg-[#F8FAFC] text-slate-800 h-full min-h-0 overflow-y-auto p-4 md:p-6 flex flex-col relative dark:bg-[#090E1A] dark:text-slate-100">
       {/* Header section */}
       <div className="max-w-7xl mx-auto w-full space-y-6 flex-1 flex flex-col">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-5 dark:border-slate-800">
           <div>
-            <div className="flex items-center gap-2 text-indigo-600 text-xs font-semibold mb-1 dark:text-indigo-400">
+            <div className="flex items-center gap-2 text-blue-600 text-xs font-semibold mb-1 dark:text-blue-400">
               <GitFork className="w-4 h-4" />
               <span>Multi-Agent Flow Studio</span>
             </div>
-            <h1 className="text-2xl font-bold text-[#172554] tracking-tight flex items-center gap-3 dark:text-white">
+            <h1 className="text-2xl font-bold text-[#0F172A] tracking-tight flex items-center gap-3 dark:text-white">
               workflowsAURA
               <span className="text-[11px] bg-emerald-50 text-emerald-700 px-2.5 py-0.5 rounded-full font-semibold flex items-center gap-1.5 dark:bg-emerald-500/15 dark:text-emerald-300">
                 <StatusPulse status="online" size="sm" />
@@ -867,7 +867,7 @@ export const WorkflowBuilderView: React.FC = () => {
 
             <button
               onClick={() => setIsPaletteOpen(true)}
-              className="studio-btn-secondary py-2 px-3.5 text-indigo-600 dark:text-indigo-400"
+              className="studio-btn-secondary py-2 px-3.5 text-blue-600 dark:text-blue-400"
             >
               <Plus className="w-4 h-4" />
               Add Node
@@ -879,7 +879,7 @@ export const WorkflowBuilderView: React.FC = () => {
               className={`flex items-center gap-2 px-5 py-2.5 text-xs font-semibold rounded-xl shadow-md transition-all ${
                 isExecuting
                   ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                  : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-indigo-500/20'
+                  : 'bg-blue-600 hover:bg-blue-700 text-white shadow-blue-500/20'
               }`}
             >
               {isExecuting ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4 fill-white" />}
@@ -889,25 +889,25 @@ export const WorkflowBuilderView: React.FC = () => {
         </div>
 
         {/* Text-to-Workflow AI Flow Architect Banner */}
-        <div className="rounded-2xl border border-indigo-200/80 bg-gradient-to-r from-indigo-900 via-indigo-950 to-slate-900 p-4 sm:p-5 text-white shadow-lg relative overflow-hidden">
+        <div className="rounded-2xl border border-blue-200/80 bg-gradient-to-r from-blue-900 via-blue-950 to-slate-900 p-4 sm:p-5 text-white shadow-lg relative overflow-hidden">
           {/* Subtle decorative background glow */}
-          <div className="absolute -right-12 -top-12 h-48 w-48 rounded-full bg-indigo-500/20 blur-3xl pointer-events-none" />
-          <div className="absolute -left-12 -bottom-12 h-48 w-48 rounded-full bg-purple-500/20 blur-3xl pointer-events-none" />
+          <div className="absolute -right-12 -top-12 h-48 w-48 rounded-full bg-blue-500/20 blur-3xl pointer-events-none" />
+          <div className="absolute -left-12 -bottom-12 h-48 w-48 rounded-full bg-rose-500/20 blur-3xl pointer-events-none" />
 
           <div className="relative z-10 space-y-3.5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-500/30 text-indigo-300 border border-indigo-400/30">
-                  <Wand2 className="h-4 w-4 text-indigo-300 animate-pulse" />
+                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-500/30 text-blue-300 border border-blue-400/30">
+                  <Wand2 className="h-4 w-4 text-blue-300 animate-pulse" />
                 </div>
                 <div>
                   <h3 className="text-sm font-bold tracking-tight text-white flex items-center gap-2">
                     AI Flow Architect
-                    <span className="text-[10px] uppercase tracking-wider font-semibold bg-indigo-500/30 text-indigo-200 border border-indigo-400/30 px-2 py-0.5 rounded-full">
+                    <span className="text-[10px] uppercase tracking-wider font-semibold bg-blue-500/30 text-blue-200 border border-blue-400/30 px-2 py-0.5 rounded-full">
                       Text-to-Workflow Generator
                     </span>
                   </h3>
-                  <p className="text-xs text-indigo-200/80">
+                  <p className="text-xs text-blue-200/80">
                     Type any idea in plain English — the AI designs the nodes, maps the connections, and crafts master system prompts automatically.
                   </p>
                 </div>
@@ -934,7 +934,7 @@ export const WorkflowBuilderView: React.FC = () => {
                   value={textToWorkflowPrompt}
                   onChange={(e) => setTextToWorkflowPrompt(e.target.value)}
                   placeholder="e.g. When a WhatsApp message arrives, analyze emotion. If angry, lookup order in Postgres and email manager, else reply on WhatsApp..."
-                  className="w-full rounded-xl border border-indigo-400/40 bg-white/10 px-4 py-2.5 text-xs sm:text-sm text-white placeholder-indigo-300/50 backdrop-blur-md transition-all focus:border-indigo-300 focus:bg-white/15 focus:outline-none focus:ring-2 focus:ring-indigo-400/40"
+                  className="w-full rounded-xl border border-blue-400/40 bg-white/10 px-4 py-2.5 text-xs sm:text-sm text-white placeholder-blue-300/50 backdrop-blur-md transition-all focus:border-blue-300 focus:bg-white/15 focus:outline-none focus:ring-2 focus:ring-blue-400/40"
                 />
               </div>
 
@@ -944,7 +944,7 @@ export const WorkflowBuilderView: React.FC = () => {
                 className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition-all shrink-0 shadow-md ${
                   isGeneratingWorkflow || !textToWorkflowPrompt.trim()
                     ? 'bg-slate-700/70 text-slate-400 cursor-not-allowed border border-slate-600/50'
-                    : 'bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-400 hover:to-purple-500 text-white shadow-indigo-500/30 hover:scale-[1.02] active:scale-[0.98] cursor-pointer'
+                    : 'bg-gradient-to-r from-blue-500 to-rose-600 hover:from-blue-400 hover:to-rose-500 text-white shadow-blue-500/30 hover:scale-[1.02] active:scale-[0.98] cursor-pointer'
                 }`}
               >
                 {isGeneratingWorkflow ? (
@@ -963,7 +963,7 @@ export const WorkflowBuilderView: React.FC = () => {
 
             {/* Inspiring Prompt Starters */}
             <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-              <span className="text-[11px] font-medium text-indigo-300/70 flex items-center gap-1 mr-1">
+              <span className="text-[11px] font-medium text-blue-300/70 flex items-center gap-1 mr-1">
                 <Lightbulb className="h-3 w-3 text-amber-300" /> Quick Starters:
               </span>
               {[
@@ -979,7 +979,7 @@ export const WorkflowBuilderView: React.FC = () => {
                     setTextToWorkflowPrompt(starter.prompt);
                     handleGenerateWorkflowFromText(starter.prompt);
                   }}
-                  className="rounded-lg bg-white/5 hover:bg-white/15 border border-indigo-400/20 px-2.5 py-1 text-[11px] text-indigo-200 hover:text-white transition-all cursor-pointer truncate max-w-[280px]"
+                  className="rounded-lg bg-white/5 hover:bg-white/15 border border-blue-400/20 px-2.5 py-1 text-[11px] text-blue-200 hover:text-white transition-all cursor-pointer truncate max-w-[280px]"
                   title={starter.prompt}
                 >
                   {starter.label}
@@ -989,8 +989,8 @@ export const WorkflowBuilderView: React.FC = () => {
 
             {/* Explanation pill if generated */}
             {workflowExplanation && (
-              <div className="rounded-xl bg-indigo-950/70 border border-indigo-400/30 p-2.5 text-xs text-indigo-200 flex items-start gap-2">
-                <Compass className="h-4 w-4 text-indigo-300 shrink-0 mt-0.5" />
+              <div className="rounded-xl bg-blue-950/70 border border-blue-400/30 p-2.5 text-xs text-blue-200 flex items-start gap-2">
+                <Compass className="h-4 w-4 text-blue-300 shrink-0 mt-0.5" />
                 <div className="flex-1">
                   <strong className="text-white">Architecture Note:</strong> {workflowExplanation}
                 </div>
@@ -1022,7 +1022,7 @@ export const WorkflowBuilderView: React.FC = () => {
                   onClick={() => handleLoadTemplate(tpl.id)}
                   className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-medium transition-all ${
                     isActive
-                      ? 'bg-indigo-600 text-white font-semibold shadow-md shadow-indigo-600/20'
+                      ? 'bg-blue-600 text-white font-semibold shadow-md shadow-blue-600/20'
                       : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                   }`}
                 >
@@ -1051,7 +1051,7 @@ export const WorkflowBuilderView: React.FC = () => {
             <div className="relative z-10 space-y-2.5 border-b border-slate-200 pb-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-xs font-semibold text-slate-700">
-                  <Layers className="w-4 h-4 text-indigo-600" />
+                  <Layers className="w-4 h-4 text-blue-600" />
                   <span>workflowsAURA 2D Canvas ({nodes.length} Connected Nodes)</span>
                 </div>
                 
@@ -1076,7 +1076,7 @@ export const WorkflowBuilderView: React.FC = () => {
                     </button>
                   </div>
 
-                  <span className="text-[11px] text-indigo-600 font-medium font-mono bg-indigo-50 px-2 py-0.5 rounded border border-indigo-100">
+                  <span className="text-[11px] text-blue-600 font-medium font-mono bg-blue-50 px-2 py-0.5 rounded border border-blue-100">
                     {activeTemplate === 'multi_agent_parallel' ? '⚡ Mode: 2D Spatial Parallel Fan-Out Layout' : 'Mode: 2D Sequential Graph'}
                   </span>
                 </div>
@@ -1098,8 +1098,8 @@ export const WorkflowBuilderView: React.FC = () => {
                     }}
                     className={`shrink-0 flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
                       selectedNodeId === n.id
-                        ? 'bg-indigo-600 text-white shadow-xs'
-                        : 'bg-white text-slate-600 border border-slate-200 hover:border-indigo-300 hover:bg-slate-50'
+                        ? 'bg-blue-600 text-white shadow-xs'
+                        : 'bg-white text-slate-600 border border-slate-200 hover:border-blue-300 hover:bg-slate-50'
                     }`}
                   >
                     <span>#{idx + 1} {n.name.split('(')[0].trim()}</span>
@@ -1124,14 +1124,14 @@ export const WorkflowBuilderView: React.FC = () => {
                         key={node.id}
                         onClick={() => setSelectedNodeId(node.id)}
                         className={`relative w-[230px] bg-white border rounded-2xl p-4 cursor-pointer transition-all shadow-md ${
-                          selectedNodeId === node.id ? 'border-indigo-600 ring-2 ring-indigo-500/20' : 'border-slate-200'
+                          selectedNodeId === node.id ? 'border-blue-600 ring-2 ring-blue-500/20' : 'border-slate-200'
                         }`}
                       >
                         <div className="flex items-center justify-between mb-2">
                           <span className="text-[10px] font-bold uppercase text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
                             {node.category}
                           </span>
-                          {node.status === 'running' && <RefreshCw className="w-3 h-3 text-indigo-600 animate-spin" />}
+                          {node.status === 'running' && <RefreshCw className="w-3 h-3 text-blue-600 animate-spin" />}
                           {node.status === 'success' && <CheckCircle2 className="w-3 h-3 text-emerald-600" />}
                         </div>
                         <div className="font-semibold text-xs text-slate-900">{node.name}</div>
@@ -1141,14 +1141,14 @@ export const WorkflowBuilderView: React.FC = () => {
                   </div>
 
                   {/* Fan-Out Connector Wire Icon */}
-                  <div className="flex flex-col gap-3 text-indigo-500 font-mono text-[10px] items-center shrink-0">
-                    <ArrowRight className="w-6 h-6 animate-pulse text-indigo-600" />
-                    <span className="bg-indigo-100 text-indigo-700 font-bold px-2 py-0.5 rounded">Parallel Fan-Out</span>
+                  <div className="flex flex-col gap-3 text-blue-500 font-mono text-[10px] items-center shrink-0">
+                    <ArrowRight className="w-6 h-6 animate-pulse text-blue-600" />
+                    <span className="bg-blue-100 text-blue-700 font-bold px-2 py-0.5 rounded">Parallel Fan-Out</span>
                   </div>
 
                   {/* Column 1: Stacked Parallel Agents (Agent A, B, C) */}
-                  <div className="flex flex-col gap-3 shrink-0 bg-indigo-50/50 border border-indigo-200/60 p-4 rounded-2xl shadow-inner">
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-indigo-700 flex items-center gap-1.5 mb-1">
+                  <div className="flex flex-col gap-3 shrink-0 bg-blue-50/50 border border-blue-200/60 p-4 rounded-2xl shadow-inner">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-blue-700 flex items-center gap-1.5 mb-1">
                       <Bot className="w-3.5 h-3.5" /> 3 Multi-Agents Executing Concurrently:
                     </div>
                     {nodes.filter(n => n.id.startsWith('node-2')).map((node) => (
@@ -1156,14 +1156,14 @@ export const WorkflowBuilderView: React.FC = () => {
                         key={node.id}
                         onClick={() => setSelectedNodeId(node.id)}
                         className={`relative w-[240px] bg-white border rounded-xl p-3 cursor-pointer transition-all shadow-sm ${
-                          selectedNodeId === node.id ? 'border-indigo-600 ring-2 ring-indigo-500/20 shadow-md' : 'border-slate-200 hover:border-indigo-300'
+                          selectedNodeId === node.id ? 'border-blue-600 ring-2 ring-blue-500/20 shadow-md' : 'border-slate-200 hover:border-blue-300'
                         }`}
                       >
                         <div className="flex items-center justify-between mb-1">
-                          <span className="text-[9px] font-bold uppercase text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-200">
+                          <span className="text-[9px] font-bold uppercase text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200">
                             {node.category}
                           </span>
-                          {node.status === 'running' && <RefreshCw className="w-3 h-3 text-indigo-600 animate-spin" />}
+                          {node.status === 'running' && <RefreshCw className="w-3 h-3 text-blue-600 animate-spin" />}
                           {node.status === 'success' && <span className="text-[10px] text-emerald-600 font-semibold">✔ {node.executionTimeMs}ms</span>}
                         </div>
                         <div className="font-semibold text-xs text-slate-900">{node.name}</div>
@@ -1172,9 +1172,9 @@ export const WorkflowBuilderView: React.FC = () => {
                   </div>
 
                   {/* Merge Converge Connector Wire Icon */}
-                  <div className="flex flex-col gap-3 text-indigo-500 font-mono text-[10px] items-center shrink-0">
-                    <ArrowRight className="w-6 h-6 animate-pulse text-indigo-600" />
-                    <span className="bg-purple-100 text-purple-700 font-bold px-2 py-0.5 rounded">Merge Join</span>
+                  <div className="flex flex-col gap-3 text-blue-500 font-mono text-[10px] items-center shrink-0">
+                    <ArrowRight className="w-6 h-6 animate-pulse text-blue-600" />
+                    <span className="bg-rose-100 text-rose-700 font-bold px-2 py-0.5 rounded">Merge Join</span>
                   </div>
 
                   {/* Column 2: Consensus Merge Arbitrator */}
@@ -1184,14 +1184,14 @@ export const WorkflowBuilderView: React.FC = () => {
                         key={node.id}
                         onClick={() => setSelectedNodeId(node.id)}
                         className={`relative w-[230px] bg-white border rounded-2xl p-4 cursor-pointer transition-all shadow-md ${
-                          selectedNodeId === node.id ? 'border-indigo-600 ring-2 ring-indigo-500/20' : 'border-slate-200'
+                          selectedNodeId === node.id ? 'border-blue-600 ring-2 ring-blue-500/20' : 'border-slate-200'
                         }`}
                       >
                         <div className="flex items-center justify-between mb-2">
-                          <span className="text-[10px] font-bold uppercase text-purple-700 bg-purple-50 px-2 py-0.5 rounded border border-purple-200">
+                          <span className="text-[10px] font-bold uppercase text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
                             {node.category}
                           </span>
-                          {node.status === 'running' && <RefreshCw className="w-3 h-3 text-indigo-600 animate-spin" />}
+                          {node.status === 'running' && <RefreshCw className="w-3 h-3 text-blue-600 animate-spin" />}
                           {node.status === 'success' && <CheckCircle2 className="w-3 h-3 text-emerald-600" />}
                         </div>
                         <div className="font-semibold text-xs text-slate-900">{node.name}</div>
@@ -1215,8 +1215,8 @@ export const WorkflowBuilderView: React.FC = () => {
                         onClick={() => setSelectedNodeId(node.id)}
                         className={`relative min-w-[220px] max-w-[250px] bg-white border rounded-2xl p-4 cursor-pointer transition-all shadow-md group/card ${
                           isSelected
-                            ? 'border-indigo-600 ring-2 ring-indigo-500/20 shadow-lg'
-                            : 'border-slate-200 hover:border-indigo-300 hover:shadow-lg'
+                            ? 'border-blue-600 ring-2 ring-blue-500/20 shadow-lg'
+                            : 'border-slate-200 hover:border-blue-300 hover:shadow-lg'
                         }`}
                       >
                         <div className="flex items-center justify-between border-b border-slate-100 pb-2 mb-2">
@@ -1254,17 +1254,17 @@ export const WorkflowBuilderView: React.FC = () => {
                         <div className="flex items-center justify-between mb-2">
                           <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${
                             node.type === 'trigger' ? 'bg-amber-50 text-amber-700 border-amber-200' :
-                            node.type === 'llm' ? 'bg-indigo-50 text-indigo-700 border-indigo-200' :
+                            node.type === 'llm' ? 'bg-blue-50 text-blue-700 border-blue-200' :
                             node.type === 'database' ? 'bg-blue-50 text-blue-700 border-blue-200' :
                             node.type === 'automation' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
-                            node.type === 'logic' ? 'bg-purple-50 text-purple-700 border-purple-200' :
+                            node.type === 'logic' ? 'bg-rose-50 text-rose-700 border-rose-200' :
                             'bg-slate-100 text-slate-600 border-slate-200'
                           }`}>
                             {node.category}
                           </span>
 
                           {node.status === 'running' && (
-                            <span className="flex items-center gap-1 text-[10px] text-indigo-600 font-medium">
+                            <span className="flex items-center gap-1 text-[10px] text-blue-600 font-medium">
                               <RefreshCw className="w-3 h-3 animate-spin" /> Running
                             </span>
                           )}
@@ -1289,7 +1289,7 @@ export const WorkflowBuilderView: React.FC = () => {
                       </div>
 
                       {index < nodes.length - 1 && (
-                        <div className="flex items-center text-indigo-400 shrink-0">
+                        <div className="flex items-center text-blue-400 shrink-0">
                           <ArrowRight className="w-5 h-5 animate-pulse" />
                         </div>
                       )}
@@ -1302,13 +1302,13 @@ export const WorkflowBuilderView: React.FC = () => {
             {/* Execution Logs Terminal */}
             <div className="relative z-10 bg-slate-900 border border-slate-800 rounded-xl p-3 font-mono text-xs text-slate-300 space-y-1 max-h-36 overflow-y-auto shadow-inner">
               <div className="text-[10px] text-slate-400 font-sans uppercase font-bold tracking-wider mb-1 flex items-center gap-1.5">
-                <Terminal className="w-3.5 h-3.5 text-indigo-400" /> workflowsAURA Execution Console:
+                <Terminal className="w-3.5 h-3.5 text-blue-400" /> workflowsAURA Execution Console:
               </div>
               {executionLogs.length === 0 ? (
                 <div className="text-slate-500 italic">Click "Execute workflowsAURA" to run the pipeline graph...</div>
               ) : (
                 executionLogs.map((log, i) => (
-                  <div key={i} className={`${log.includes('✔') ? 'text-emerald-400' : log.includes('🚀') ? 'text-indigo-400' : 'text-slate-300'}`}>
+                  <div key={i} className={`${log.includes('✔') ? 'text-emerald-400' : log.includes('🚀') ? 'text-blue-400' : 'text-slate-300'}`}>
                     {log}
                   </div>
                 ))
@@ -1320,7 +1320,7 @@ export const WorkflowBuilderView: React.FC = () => {
           <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4 shadow-sm overflow-y-auto max-h-[650px]">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 flex items-center gap-2">
-                <Settings className="w-4 h-4 text-indigo-600" />
+                <Settings className="w-4 h-4 text-blue-600" />
                 Node Credentials & Inspector
               </h3>
               <span className="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded font-mono">
@@ -1339,13 +1339,13 @@ export const WorkflowBuilderView: React.FC = () => {
                       const newName = e.target.value;
                       setNodes(prev => prev.map(n => n.id === selectedNode.id ? { ...n, name: newName } : n));
                     }}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 text-xs focus:outline-none focus:border-indigo-600"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 text-xs focus:outline-none focus:border-blue-600"
                   />
                 </div>
 
                 <div>
                   <label className="text-slate-600 font-medium block mb-1">Node Category</label>
-                  <div className="bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-indigo-700 font-semibold uppercase text-[10px]">
+                  <div className="bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-blue-700 font-semibold uppercase text-[10px]">
                     {selectedNode.type} • {selectedNode.category}
                   </div>
                 </div>
@@ -1366,7 +1366,7 @@ export const WorkflowBuilderView: React.FC = () => {
                           const val = e.target.value;
                           setNodes(prev => prev.map(n => n.id === selectedNode.id ? { ...n, config: { ...n.config, model: val } } : n));
                         }}
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:border-indigo-600"
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:border-blue-600"
                       >
                         <option value="qwen2.5-coder:32b">Aura Ai (Local Engine)</option>
                         <option value="gemini-2.5-flash">Gemini 2.5 Flash (Cloud)</option>
@@ -1387,7 +1387,7 @@ export const WorkflowBuilderView: React.FC = () => {
                           const val = e.target.value;
                           setNodes(prev => prev.map(n => n.id === selectedNode.id ? { ...n, config: { ...n.config, systemPrompt: val } } : n));
                         }}
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-slate-800 focus:outline-none focus:border-indigo-600 font-mono text-[11px]"
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-slate-800 focus:outline-none focus:border-blue-600 font-mono text-[11px]"
                       />
                     </div>
                   )}
@@ -1404,7 +1404,7 @@ export const WorkflowBuilderView: React.FC = () => {
                             const val = e.target.value;
                             setNodes(prev => prev.map(n => n.id === selectedNode.id ? { ...n, config: { ...n.config, phoneNumberId: val } } : n));
                           }}
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-emerald-700 font-mono text-xs focus:outline-none focus:border-indigo-600"
+                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-emerald-700 font-mono text-xs focus:outline-none focus:border-blue-600"
                         />
                       </div>
                       <div>
@@ -1416,7 +1416,7 @@ export const WorkflowBuilderView: React.FC = () => {
                             const val = e.target.value;
                             setNodes(prev => prev.map(n => n.id === selectedNode.id ? { ...n, config: { ...n.config, metaAccessToken: val } } : n));
                           }}
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-amber-700 font-mono text-xs focus:outline-none focus:border-indigo-600"
+                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-amber-700 font-mono text-xs focus:outline-none focus:border-blue-600"
                         />
                       </div>
                     </div>
@@ -1434,7 +1434,7 @@ export const WorkflowBuilderView: React.FC = () => {
                             const val = e.target.value;
                             setNodes(prev => prev.map(n => n.id === selectedNode.id ? { ...n, config: { ...n.config, senderEmail: val } } : n));
                           }}
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-indigo-700 font-mono text-xs focus:outline-none focus:border-indigo-600"
+                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-blue-700 font-mono text-xs focus:outline-none focus:border-blue-600"
                         />
                       </div>
                       <div>
@@ -1446,7 +1446,7 @@ export const WorkflowBuilderView: React.FC = () => {
                             const val = e.target.value;
                             setNodes(prev => prev.map(n => n.id === selectedNode.id ? { ...n, config: { ...n.config, appPassword: val } } : n));
                           }}
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-amber-700 font-mono text-xs focus:outline-none focus:border-indigo-600"
+                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-amber-700 font-mono text-xs focus:outline-none focus:border-blue-600"
                         />
                       </div>
                     </div>
@@ -1464,7 +1464,7 @@ export const WorkflowBuilderView: React.FC = () => {
                             const val = e.target.value;
                             setNodes(prev => prev.map(n => n.id === selectedNode.id ? { ...n, config: { ...n.config, connectionString: val } } : n));
                           }}
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-blue-700 font-mono text-xs focus:outline-none focus:border-indigo-600"
+                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-blue-700 font-mono text-xs focus:outline-none focus:border-blue-600"
                         />
                       </div>
                       <div>
@@ -1476,7 +1476,7 @@ export const WorkflowBuilderView: React.FC = () => {
                             const val = e.target.value;
                             setNodes(prev => prev.map(n => n.id === selectedNode.id ? { ...n, config: { ...n.config, query: val } } : n));
                           }}
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-purple-700 font-mono text-[11px] focus:outline-none focus:border-indigo-600"
+                          className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-rose-700 font-mono text-[11px] focus:outline-none focus:border-blue-600"
                         />
                       </div>
                     </div>
@@ -1493,7 +1493,7 @@ export const WorkflowBuilderView: React.FC = () => {
                           const val = e.target.value;
                           setNodes(prev => prev.map(n => n.id === selectedNode.id ? { ...n, config: { ...n.config, script: val } } : n));
                         }}
-                        className="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 text-emerald-400 font-mono text-[11px] leading-relaxed focus:outline-none focus:border-indigo-600"
+                        className="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 text-emerald-400 font-mono text-[11px] leading-relaxed focus:outline-none focus:border-blue-600"
                       />
                     </div>
                   )}
@@ -1515,7 +1515,7 @@ export const WorkflowBuilderView: React.FC = () => {
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
                 <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                  <Wrench className="w-5 h-5 text-indigo-600" />
+                  <Wrench className="w-5 h-5 text-blue-600" />
                   workflowsAURA Node Palette
                 </h2>
                 <p className="text-xs text-slate-500">Select a tool, trigger, AI model, or action node to add onto your canvas.</p>
@@ -1530,13 +1530,13 @@ export const WorkflowBuilderView: React.FC = () => {
                 <div
                   key={idx}
                   onClick={() => handleAddNodeFromPalette(item)}
-                  className="bg-slate-50 border border-slate-200 hover:border-indigo-500 rounded-xl p-3 cursor-pointer transition-all hover:bg-slate-100 group"
+                  className="bg-slate-50 border border-slate-200 hover:border-blue-500 rounded-xl p-3 cursor-pointer transition-all hover:bg-slate-100 group"
                 >
                   <div className="flex items-center justify-between mb-1">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
                       {item.category}
                     </span>
-                    <Plus className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 transition-colors" />
+                    <Plus className="w-4 h-4 text-slate-400 group-hover:text-blue-600 transition-colors" />
                   </div>
                   <div className="font-semibold text-xs text-slate-900">{item.name}</div>
                 </div>

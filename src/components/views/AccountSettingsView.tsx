@@ -43,16 +43,16 @@ export const AccountSettingsView: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto bg-[#F8FAFF] p-4 sm:p-6 lg:p-8 dark:bg-[#0B1120]">
+    <div className="flex-1 overflow-y-auto bg-[#F8FAFC] p-4 sm:p-6 lg:p-8 dark:bg-[#090E1A]">
       <div className="max-w-4xl mx-auto space-y-6">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 text-indigo-600 font-semibold text-xs mb-1 dark:text-indigo-400">
+            <div className="flex items-center gap-2 text-blue-600 font-semibold text-xs mb-1 dark:text-blue-400">
               <User className="h-4 w-4" />
               <span>Security & Identity</span>
             </div>
-            <h1 className="text-2xl font-bold tracking-tight text-[#172554] dark:text-white">
+            <h1 className="text-2xl font-bold tracking-tight text-[#0F172A] dark:text-white">
               Account Settings & Sessions
             </h1>
             <p className="text-xs text-slate-500 mt-0.5 dark:text-slate-400">
@@ -76,7 +76,7 @@ export const AccountSettingsView: React.FC = () => {
           {/* Profile Information Card */}
           <StaggerItem>
             <div className="studio-card p-6 space-y-4">
-              <h3 className="text-sm font-bold text-[#172554] border-b border-slate-100 pb-2.5 dark:text-white dark:border-slate-800">
+              <h3 className="text-sm font-bold text-[#0F172A] border-b border-slate-100 pb-2.5 dark:text-white dark:border-slate-800">
                 Profile Details
               </h3>
 
@@ -84,7 +84,7 @@ export const AccountSettingsView: React.FC = () => {
                 <img
                   src={user.avatarUrl}
                   alt={user.name}
-                  className="h-16 w-16 rounded-2xl object-cover ring-2 ring-indigo-500/20"
+                  className="h-16 w-16 rounded-2xl object-cover ring-2 ring-blue-500/20"
                 />
                 <div>
                   <button
@@ -137,7 +137,7 @@ export const AccountSettingsView: React.FC = () => {
             <div className="studio-card p-6 space-y-4">
               <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 dark:border-slate-800">
                 <div>
-                  <h3 className="text-sm font-bold text-[#172554] dark:text-white">Active Sessions & Devices</h3>
+                  <h3 className="text-sm font-bold text-[#0F172A] dark:text-white">Active Sessions & Devices</h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
                     Devices currently signed in with active access tokens.
                   </p>
@@ -166,7 +166,7 @@ export const AccountSettingsView: React.FC = () => {
                       </div>
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="font-bold text-[#172554] dark:text-white">{sess.device}</span>
+                          <span className="font-bold text-[#0F172A] dark:text-white">{sess.device}</span>
                           {sess.isCurrent && (
                             <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
                               This Device
@@ -200,7 +200,7 @@ export const AccountSettingsView: React.FC = () => {
           {/* Connected Accounts & Security */}
           <StaggerItem>
             <div className="studio-card p-6 space-y-4">
-              <h3 className="text-sm font-bold text-[#172554] border-b border-slate-100 pb-2.5 dark:text-white dark:border-slate-800">
+              <h3 className="text-sm font-bold text-[#0F172A] border-b border-slate-100 pb-2.5 dark:text-white dark:border-slate-800">
                 Connected Accounts & Data Retention
               </h3>
 
@@ -209,7 +209,7 @@ export const AccountSettingsView: React.FC = () => {
                   <div className="flex items-center gap-2.5">
                     <Globe className="h-5 w-5 text-blue-500" />
                     <div>
-                      <span className="text-xs font-bold text-[#172554] block dark:text-white">Google Account</span>
+                      <span className="text-xs font-bold text-[#0F172A] block dark:text-white">Google Account</span>
                       <span className="text-[10px] text-slate-400 dark:text-slate-500">{user.email}</span>
                     </div>
                   </div>
@@ -218,9 +218,9 @@ export const AccountSettingsView: React.FC = () => {
 
                 <div className="studio-surface flex items-center justify-between p-3.5">
                   <div className="flex items-center gap-2.5">
-                    <Lock className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
+                    <Lock className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                     <div>
-                      <span className="text-xs font-bold text-[#172554] block dark:text-white">Two-Factor Auth (2FA)</span>
+                      <span className="text-xs font-bold text-[#0F172A] block dark:text-white">Two-Factor Auth (2FA)</span>
                       <span className="text-[10px] text-slate-400 dark:text-slate-500">Authenticator App</span>
                     </div>
                   </div>
@@ -284,7 +284,7 @@ export const AccountSettingsView: React.FC = () => {
           <div className="p-6 space-y-4">
             <div className="flex items-center gap-3 text-rose-600 dark:text-rose-400">
               <AlertTriangle className="h-6 w-6" />
-              <h3 className="text-base font-bold text-[#172554] dark:text-white">Confirm Account Deletion</h3>
+              <h3 className="text-base font-bold text-[#0F172A] dark:text-white">Confirm Account Deletion</h3>
             </div>
             <p className="text-xs text-slate-600 leading-relaxed dark:text-slate-300">
               This action cannot be undone. All active sessions will be terminated immediately and encrypted keys purged from the database.

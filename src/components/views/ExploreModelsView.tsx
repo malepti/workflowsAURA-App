@@ -73,16 +73,16 @@ export const ExploreModelsView: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto bg-[#F8FAFF] p-4 sm:p-6 lg:p-8 dark:bg-[#0B1120]">
+    <div className="flex-1 overflow-y-auto bg-[#F8FAFC] p-4 sm:p-6 lg:p-8 dark:bg-[#090E1A]">
       <div className="mx-auto max-w-6xl space-y-6">
         {/* Clean Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 text-indigo-600 font-semibold text-xs mb-1 dark:text-indigo-400">
+            <div className="flex items-center gap-2 text-blue-600 font-semibold text-xs mb-1 dark:text-blue-400">
               <Compass className="h-4 w-4" />
               <span>Model Registry</span>
             </div>
-            <h1 className="text-2xl font-bold tracking-tight text-[#172554] dark:text-white">
+            <h1 className="text-2xl font-bold tracking-tight text-[#0F172A] dark:text-white">
               Explore AI Models
             </h1>
             <p className="text-xs text-slate-500 mt-0.5 dark:text-slate-400">
@@ -93,7 +93,7 @@ export const ExploreModelsView: React.FC = () => {
           <div className="flex items-center gap-2.5 rounded-2xl border border-[#E2E8F0] bg-white px-3 py-2 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
             <StatusPulse status="online" size="sm" />
             <span className="text-xs text-slate-500 dark:text-slate-400">Active:</span>
-            <span className="font-bold text-xs text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg dark:bg-indigo-500/15 dark:text-indigo-300">
+            <span className="font-bold text-xs text-blue-700 bg-blue-50 px-2.5 py-1 rounded-lg dark:bg-blue-500/15 dark:text-blue-300">
               {selectedModel.name}
             </span>
             <button
@@ -174,7 +174,7 @@ export const ExploreModelsView: React.FC = () => {
                 <div
                   className={`studio-card studio-card-hover h-full p-5 flex flex-col justify-between ${
                     isSelected
-                      ? 'border-indigo-500 ring-2 ring-indigo-500/20 dark:border-indigo-400 dark:ring-indigo-400/25'
+                      ? 'border-blue-500 ring-2 ring-blue-500/20 dark:border-blue-400 dark:ring-blue-400/25'
                       : ''
                   }`}
                 >
@@ -189,12 +189,12 @@ export const ExploreModelsView: React.FC = () => {
 
                       <div className="flex items-center gap-1.5">
                         {model.badge && (
-                          <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
+                          <span className="rounded-md bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
                             {model.badge}
                           </span>
                         )}
                         {model.isLocal ? (
-                          <span className="flex items-center gap-1 rounded-md bg-purple-50 px-1.5 py-0.5 text-[10px] font-semibold text-purple-700 dark:bg-purple-500/15 dark:text-purple-300">
+                          <span className="flex items-center gap-1 rounded-md bg-rose-50 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700 dark:bg-rose-500/15 dark:text-rose-300">
                             <Server className="h-3 w-3" /> Local
                           </span>
                         ) : (
@@ -205,7 +205,7 @@ export const ExploreModelsView: React.FC = () => {
                       </div>
                     </div>
 
-                    <h3 className="text-base font-bold text-[#172554] mb-1 dark:text-white">{model.name}</h3>
+                    <h3 className="text-base font-bold text-[#0F172A] mb-1 dark:text-white">{model.name}</h3>
                     <p className="text-xs text-slate-500 leading-relaxed mb-4 min-h-[36px] dark:text-slate-400">
                       {model.description}
                     </p>
@@ -232,7 +232,7 @@ export const ExploreModelsView: React.FC = () => {
                         </span>
                       )}
                       {model.capabilities.reasoning && (
-                        <span className="inline-flex items-center gap-1 rounded-md bg-purple-50 px-2 py-0.5 text-[10px] font-medium text-purple-700 dark:bg-purple-500/15 dark:text-purple-300">
+                        <span className="inline-flex items-center gap-1 rounded-md bg-rose-50 px-2 py-0.5 text-[10px] font-medium text-rose-700 dark:bg-rose-500/15 dark:text-rose-300">
                           <Brain className="h-3 w-3" /> Reasoning
                         </span>
                       )}
@@ -252,7 +252,7 @@ export const ExploreModelsView: React.FC = () => {
                   <div className="border-t border-slate-100 pt-3 flex items-center justify-between dark:border-slate-800">
                     <div>
                       <span className="text-[10px] text-slate-400 block dark:text-slate-500">Platform Cost</span>
-                      <span className="text-xs font-bold text-[#172554] tabular-nums dark:text-slate-200">
+                      <span className="text-xs font-bold text-[#0F172A] tabular-nums dark:text-slate-200">
                         {model.creditsPerRequest} credits / req
                       </span>
                     </div>
@@ -265,7 +265,7 @@ export const ExploreModelsView: React.FC = () => {
                         }}
                         className="studio-btn-secondary py-1.5 px-3"
                       >
-                        <Key className="h-3 w-3 text-indigo-500" />
+                        <Key className="h-3 w-3 text-blue-500" />
                         <span>Connect Key</span>
                       </button>
                     ) : isUserPlanAllowed ? (

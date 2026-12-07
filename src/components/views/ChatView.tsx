@@ -29,7 +29,8 @@ import {
   Wand2,
   BookOpen,
   Lightbulb,
-  Loader2
+  Loader2,
+  Network
 } from 'lucide-react';
 import { getApiBase } from '../../lib/apiConfig';
 import { SlashCommandMenu } from '../SlashCommandMenu';
@@ -45,14 +46,15 @@ import { DiagnosisModal } from '../modals/DiagnosisModal';
 import { HITLQuestionCard } from '../chat/HITLQuestionCard';
 import { motion, AnimatePresence } from 'motion/react';
 import { springTransition, StatusPulse } from '../ui/MotionPrimitives';
+import { AuraLogo } from '../ui/AuraLogo';
 const ChatGeneratedImage: React.FC<{ imageDef: any }> = ({ imageDef }) => {
   if (!imageDef?.imageUrl) return null;
   const filename = `auraai-image-${Date.now()}.png`;
   return (
-    <div className="my-3 rounded-2xl border border-indigo-200/90 bg-white p-3.5 shadow-sm space-y-2.5 dark:border-indigo-500/30 dark:bg-slate-900">
+    <div className="my-3 rounded-2xl border border-blue-200/90 bg-white p-3.5 shadow-sm space-y-2.5 dark:border-blue-500/30 dark:bg-slate-900">
       <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
         <div className="flex items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400">
             <Sparkles className="h-4 w-4" />
           </div>
           <div>
@@ -67,7 +69,7 @@ const ChatGeneratedImage: React.FC<{ imageDef: any }> = ({ imageDef }) => {
           download={filename}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100 transition-colors dark:bg-indigo-500/15 dark:text-indigo-300"
+          className="inline-flex items-center gap-1 rounded-lg bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700 hover:bg-blue-100 transition-colors dark:bg-blue-500/15 dark:text-blue-300"
         >
           <Download className="h-3 w-3" />
           <span>Download</span>
@@ -102,7 +104,7 @@ const ChatInteractiveChart: React.FC<{ chartDef: any; rawCode: string }> = ({ ch
     Object.keys(firstObj).find((k) => typeof firstObj[k] === 'string') ||
     Object.keys(firstObj)[0];
 
-  const COLORS = ['#4f46e5', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#06b6d4'];
+  const COLORS = ['#2563EB', '#10b981', '#f59e0b', '#ec4899', '#F43F5E', '#06b6d4'];
   const title = chartDef.title || 'Interactive Data Chart';
 
   const handleCopyData = () => {
@@ -112,11 +114,11 @@ const ChatInteractiveChart: React.FC<{ chartDef: any; rawCode: string }> = ({ ch
   };
 
   return (
-    <div className="my-3 rounded-2xl border border-indigo-200/90 bg-white p-4 shadow-sm space-y-3 dark:border-indigo-500/30 dark:bg-slate-900">
+    <div className="my-3 rounded-2xl border border-blue-200/90 bg-white p-4 shadow-sm space-y-3 dark:border-blue-500/30 dark:bg-slate-900">
       {/* Header Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100 dark:border-slate-800">
         <div className="flex items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400">
             <BarChart3 className="h-4 w-4" />
           </div>
           <div>
@@ -136,7 +138,7 @@ const ChatInteractiveChart: React.FC<{ chartDef: any; rawCode: string }> = ({ ch
               onClick={() => setChartType(t)}
               className={`px-2 py-0.5 rounded-md font-medium capitalize transition-all ${
                 chartType === t
-                  ? 'bg-white text-indigo-700 shadow-2xs font-semibold dark:bg-slate-700 dark:text-indigo-300'
+                  ? 'bg-white text-blue-700 shadow-2xs font-semibold dark:bg-slate-700 dark:text-blue-300'
                   : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
               }`}
             >
@@ -147,7 +149,7 @@ const ChatInteractiveChart: React.FC<{ chartDef: any; rawCode: string }> = ({ ch
             type="button"
             onClick={() => setShowJson(!showJson)}
             className={`px-1.5 py-0.5 rounded-md font-medium transition-all ${
-              showJson ? 'bg-indigo-600 text-white' : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+              showJson ? 'bg-blue-600 text-white' : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
             }`}
             title="Inspect Data JSON"
           >
@@ -239,8 +241,52 @@ export const ChatView: React.FC = () => {
     setCurrentView,
     loadCodeIntoSandbox,
     addToast,
-    submitHITLResponse
+    submitHITLResponse,
+    plugins,
+    authToken
   } = useApp();
+
+  const kbPluginEnabled = plugins.some((p) => p.id === 'plug_knowledge_graph' && p.isEnabled);
+  const [savedKbIds, setSavedKbIds] = useState<Record<string, boolean>>({});
+  const [savingKbId, setSavingKbId] = useState<string | null>(null);
+
+  const handleSaveChatToKb = async (msgIndex: number, assistantMsg: Message) => {
+    const msgs = activeConversation?.messages || [];
+    const priorUser = msgs.slice(0, msgIndex).reverse().find((m) => m.role === 'user');
+    const questionText = (priorUser?.content || activeConversation?.title || 'Chat Question').trim();
+    const answerText = (assistantMsg.content || '').trim();
+    if (!answerText) return;
+
+    setSavingKbId(assistantMsg.id);
+    try {
+      const token = authToken || localStorage.getItem('aura_token') || localStorage.getItem('auraai_token');
+      const res = await fetch(`${getApiBase()}/api/v1/knowledge-base/save`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          scope: 'chat',
+          docName: '',
+          question: questionText,
+          answer: answerText,
+          modelUsed: assistantMsg.modelUsed || selectedModel.name,
+        }),
+      });
+      if (!res.ok) throw new Error('Failed to save to Chat Knowledge Base');
+      const data = await res.json();
+      setSavedKbIds((prev) => ({ ...prev, [assistantMsg.id]: true }));
+      const entSummary = Array.isArray(data.entities) && data.entities.length > 0
+        ? ` Linked concepts: ${data.entities.slice(0, 3).join(', ')}.`
+        : '';
+      addToast(`Saved Q&A to Chat Knowledge Base!${entSummary}`, 'success');
+    } catch {
+      addToast('Unable to save Q&A to Chat Knowledge Base.', 'error');
+    } finally {
+      setSavingKbId(null);
+    }
+  };
 
   const [inputMessage, setInputMessage] = useState('');
   const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
@@ -492,7 +538,7 @@ export const ChatView: React.FC = () => {
               
               if (isInline) {
                 return (
-                  <code {...rest} className="bg-slate-100 px-1.5 py-0.5 rounded text-indigo-700 font-mono text-[12px] dark:bg-slate-800 dark:text-indigo-300">
+                  <code {...rest} className="bg-slate-100 px-1.5 py-0.5 rounded text-blue-700 font-mono text-[12px] dark:bg-slate-800 dark:text-blue-300">
                     {children}
                   </code>
                 );
@@ -536,8 +582,8 @@ export const ChatView: React.FC = () => {
                   {/* Code Card Header */}
                   <div className="flex items-center justify-between bg-slate-900/95 px-3.5 py-2 text-xs text-slate-300 font-mono border-b border-slate-800 backdrop-blur">
                     <div className="flex items-center gap-2">
-                      <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 font-medium text-[11px]">
-                        <Code2 className="h-3.5 w-3.5 text-indigo-400" />
+                      <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-blue-500/10 border border-blue-500/20 text-blue-300 font-medium text-[11px]">
+                        <Code2 className="h-3.5 w-3.5 text-blue-400" />
                         <span>{language}</span>
                       </div>
                       <span className="text-[11px] text-slate-500 font-sans">
@@ -574,7 +620,7 @@ export const ChatView: React.FC = () => {
                   </div>
 
                   {/* Code Body */}
-                  <pre className="p-4 text-xs font-mono overflow-x-auto leading-relaxed text-indigo-100/90 bg-slate-950 m-0 selection:bg-indigo-600/40 selection:text-white">
+                  <pre className="p-4 text-xs font-mono overflow-x-auto leading-relaxed text-blue-100/90 bg-slate-950 m-0 selection:bg-blue-600/40 selection:text-white">
                     <code {...rest}>{children}</code>
                   </pre>
                 </div>
@@ -602,7 +648,7 @@ export const ChatView: React.FC = () => {
               return <strong className="font-bold text-slate-900 dark:text-white">{children}</strong>;
             },
             a({ children, href }) {
-              return <a href={href} target="_blank" rel="noreferrer" className="text-indigo-600 hover:underline dark:text-indigo-400">{children}</a>;
+              return <a href={href} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline dark:text-blue-400">{children}</a>;
             },
             table({ children }) {
               return <div className="overflow-x-auto mb-4 border border-slate-200 rounded-lg dark:border-slate-800"><table className="w-full text-sm text-left text-slate-600 dark:text-slate-300">{children}</table></div>;
@@ -625,15 +671,15 @@ export const ChatView: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-1 flex-col h-[calc(100vh-3.75rem)] bg-[#F8FAFF] dark:bg-[#0B1120] transition-colors duration-200">
+    <div className="flex flex-1 flex-col h-[calc(100vh-3.75rem)] bg-[#F8FAFC] dark:bg-[#090E1A] transition-colors duration-200">
       {/* Top Workspace Header */}
       <div className="flex items-center justify-between border-b border-[#E2E8F0] bg-white/95 backdrop-blur-md px-4 sm:px-6 py-3 dark:border-slate-800/80 dark:bg-slate-950/90">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-400 dark:border-indigo-500/25">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-50 text-blue-600 border border-blue-100 dark:bg-blue-500/15 dark:text-blue-400 dark:border-blue-500/25">
             <Sparkles className="h-4 w-4" />
           </div>
           <div className="min-w-0">
-            <h2 className="text-sm font-bold text-[#172554] truncate dark:text-white">
+            <h2 className="text-sm font-bold text-[#0F172A] truncate dark:text-white">
               {activeConversation ? activeConversation.title : 'New Workspace Chat'}
             </h2>
             <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
@@ -643,7 +689,7 @@ export const ChatView: React.FC = () => {
                 className={`rounded-md px-1.5 py-0.2 font-medium ${
                   executionMode === 'byok'
                     ? 'bg-blue-50 text-blue-700 border border-blue-200/50 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/30'
-                    : 'bg-purple-50 text-purple-700 border border-purple-200/50 dark:bg-purple-500/15 dark:text-purple-300 dark:border-purple-500/30'
+                    : 'bg-rose-50 text-rose-700 border border-rose-200/50 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30'
                 }`}
               >
                 {executionMode === 'byok'
@@ -688,7 +734,7 @@ export const ChatView: React.FC = () => {
           <div className="flex items-center gap-2 shrink-0">
             <button
               onClick={() => setCurrentView('subscription')}
-              className="rounded-lg bg-indigo-600 px-3 py-1 font-bold text-white hover:bg-indigo-700 transition-colors shadow-2xs text-[11px]"
+              className="rounded-lg bg-blue-600 px-3 py-1 font-bold text-white hover:bg-blue-700 transition-colors shadow-2xs text-[11px]"
             >
               Upgrade Plan
             </button>
@@ -712,13 +758,12 @@ export const ChatView: React.FC = () => {
       )}
 
       {/* Messages Scroll Area */}
-      <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-6 space-y-6">
+      <div className="flex-1 overflow-y-auto px-5 sm:px-10 lg:px-14 py-5">
+        <div className="w-full space-y-6">
         {(!activeConversation || activeConversation.messages.length === 0) && (
           <div className="flex flex-col items-center justify-center h-full text-center max-w-md mx-auto py-16 text-slate-400">
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 mb-4 shadow-sm dark:bg-indigo-500/15 dark:text-indigo-400">
-              <Sparkles className="h-7 w-7" />
-            </div>
-            <h3 className="text-base font-bold text-[#172554] mb-1 dark:text-white">
+            <AuraLogo size={64} animated className="mb-4" />
+            <h3 className="text-base font-bold text-[#0F172A] mb-1 dark:text-white">
               Start a Conversation
             </h3>
             <p className="text-xs text-slate-500 leading-relaxed dark:text-slate-400">
@@ -728,7 +773,7 @@ export const ChatView: React.FC = () => {
           </div>
         )}
 
-        {activeConversation?.messages.map((message) => {
+        {activeConversation?.messages.map((message, msgIdx) => {
           const isUser = message.role === 'user';
           const isEditing = editingMessageId === message.id;
 
@@ -740,19 +785,19 @@ export const ChatView: React.FC = () => {
               transition={{ duration: 0.2 }}
               className={`flex flex-col ${isUser ? 'items-end' : 'items-start'} group`}
             >
-              {/* Message Bubble Container */}
+              {/* Message Bubble / Open Response Container */}
               <div
-                className={`relative max-w-3xl rounded-2xl p-4 sm:p-5 transition-all ${
+                className={`relative max-w-full transition-all ${
                   isUser
-                    ? 'bg-indigo-600 text-white rounded-br-sm shadow-sm shadow-indigo-600/20 dark:bg-indigo-500'
-                    : 'bg-white border border-[#E2E8F0] text-slate-800 rounded-bl-sm shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:bg-slate-900 dark:border-slate-800 dark:text-slate-100'
+                    ? 'sm:max-w-[75%] rounded-3xl bg-blue-50/90 border border-blue-100/80 px-4 py-2.5 text-[#0F172A] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'
+                    : 'w-full md:max-w-[85%] lg:max-w-[75%] bg-transparent px-0.5 py-0.5 text-slate-800 dark:text-slate-100'
                 }`}
               >
-                {/* Header label for Assistant */}
+                {/* Quiet Header label for Assistant */}
                 {!isUser && (
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-2 mb-2.5 text-[11px] text-slate-400 dark:border-slate-800">
-                    <div className="flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200">
-                      <Sparkles className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
+                  <div className="flex items-center justify-between mb-1.5 text-[11px] text-slate-400">
+                    <div className="flex items-center gap-1.5 font-semibold text-slate-600 dark:text-slate-300">
+                      <Sparkles className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
                       <span>{message.modelUsed || selectedModel.name}</span>
                       {message.executionMode && (
                         <span className="text-[10px] bg-slate-100 px-1.5 py-0.2 rounded-md font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400">
@@ -772,8 +817,8 @@ export const ChatView: React.FC = () => {
                         key={i}
                         className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs border ${
                           isUser
-                            ? 'bg-white/10 border-white/20 text-white'
-                            : 'bg-slate-50 border-slate-200 text-slate-700'
+                            ? 'bg-slate-50 border-slate-200 text-slate-700 dark:bg-slate-900 dark:border-slate-700 dark:text-slate-200'
+                            : 'bg-slate-50 border-slate-200 text-slate-700 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200'
                         }`}
                       >
                         <FileText className="h-3.5 w-3.5" />
@@ -788,12 +833,12 @@ export const ChatView: React.FC = () => {
 
                 {/* Edit prompt inline form or Insufficient Credits Card */}
                 {isEditing ? (
-                  <div className="space-y-2 min-w-[280px]">
+                  <div className="space-y-2 w-full min-w-0 sm:min-w-[280px]">
                     <textarea
                       value={editingText}
                       onChange={(e) => setEditingText(e.target.value)}
                       rows={3}
-                      className="w-full rounded-xl bg-white p-2 text-xs text-slate-900 border border-indigo-400 focus:outline-none"
+                      className="w-full rounded-xl bg-white p-2 text-xs text-slate-900 border border-blue-400 focus:outline-none"
                     />
                     <div className="flex justify-end gap-2">
                       <button
@@ -807,7 +852,7 @@ export const ChatView: React.FC = () => {
                           editAndResendMessage(message.id, editingText);
                           setEditingMessageId(null);
                         }}
-                        className="rounded bg-indigo-600 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-700"
+                        className="rounded bg-blue-600 px-3 py-1 text-xs font-semibold text-white hover:bg-blue-700"
                       >
                         Resend
                       </button>
@@ -825,7 +870,7 @@ export const ChatView: React.FC = () => {
                     <div className="flex flex-wrap items-center gap-2 pt-1">
                       <button
                         onClick={() => setCurrentView('subscription')}
-                        className="flex items-center gap-1 rounded-xl bg-indigo-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-indigo-700 transition-all shadow-2xs"
+                        className="flex items-center gap-1 rounded-xl bg-blue-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-blue-700 transition-all shadow-2xs"
                       >
                         <span>Upgrade Plan</span>
                         <ArrowRight className="h-3 w-3" />
@@ -875,14 +920,14 @@ export const ChatView: React.FC = () => {
                   </div>
                 )}
 
-                {/* Footer Toolbar for Assistant Response */}
+                {/* Quiet Floating Footer Toolbar for Assistant Response */}
                 {!isUser && (
-                  <div className="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400 dark:border-slate-800">
-                    <div className="flex items-center gap-1">
+                  <div className="mt-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
+                    <div className="flex flex-wrap items-center gap-1">
                       <button
                         onClick={() => toggleMessageFeedback(message.id, 'like')}
                         className={`p-1.5 rounded-lg hover:bg-slate-100 transition-colors dark:hover:bg-slate-800 ${
-                          message.feedback === 'like' ? 'text-indigo-600 bg-indigo-50 dark:bg-indigo-500/15 dark:text-indigo-400' : 'text-slate-400'
+                          message.feedback === 'like' ? 'text-blue-600 bg-blue-50 dark:bg-blue-500/15 dark:text-blue-400' : 'text-slate-400'
                         }`}
                         title="Good response"
                       >
@@ -919,12 +964,35 @@ export const ChatView: React.FC = () => {
                       {/* Diagnosis Button with Telemetry Inspector */}
                       <button
                         onClick={() => handleOpenDiagnosis(message)}
-                        className="flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold text-indigo-700 bg-indigo-50/90 hover:bg-indigo-100 border border-indigo-200/70 transition-all active:scale-95 ml-1 cursor-pointer dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/30 dark:hover:bg-indigo-500/25"
+                        className="flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold text-blue-700 bg-blue-50/90 hover:bg-blue-100 border border-blue-200/70 transition-all active:scale-95 ml-1 cursor-pointer dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/30 dark:hover:bg-blue-500/25"
                         title="View Diagnosis: Model provenance, agent helper, tokens consumed, and credits taken"
                       >
-                        <Activity className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
+                        <Activity className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
                         <span>Diagnosis</span>
                       </button>
+
+                      {kbPluginEnabled && (
+                        <button
+                          type="button"
+                          disabled={savingKbId === message.id}
+                          onClick={() => handleSaveChatToKb(msgIdx, message)}
+                          className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold border transition-all active:scale-95 cursor-pointer ${
+                            savedKbIds[message.id]
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30'
+                              : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30'
+                          }`}
+                          title="Save this question and answer to your standalone Chat Knowledge Base"
+                        >
+                          {savingKbId === message.id ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : savedKbIds[message.id] ? (
+                            <Check className="h-3.5 w-3.5" />
+                          ) : (
+                            <Network className="h-3.5 w-3.5" />
+                          )}
+                          <span>{savedKbIds[message.id] ? 'Saved to KB' : 'Save to KB'}</span>
+                        </button>
+                      )}
                     </div>
 
                     {message.tokensUsed && (
@@ -946,7 +1014,7 @@ export const ChatView: React.FC = () => {
                       setEditingMessageId(message.id);
                       setEditingText(message.content);
                     }}
-                    className="flex items-center gap-1 hover:text-indigo-600 dark:hover:text-indigo-400"
+                    className="flex items-center gap-1 hover:text-blue-600 dark:hover:text-blue-400"
                   >
                     <Edit3 className="h-3 w-3" /> Edit
                   </button>
@@ -961,7 +1029,7 @@ export const ChatView: React.FC = () => {
           <motion.div
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            className="flex items-center gap-2.5 rounded-2xl border border-indigo-100 bg-white/90 px-4 py-2.5 text-xs text-indigo-700 font-medium w-fit shadow-xs dark:border-indigo-500/25 dark:bg-slate-900 dark:text-indigo-300"
+            className="flex items-center gap-2.5 rounded-2xl border border-blue-100 bg-white/90 px-4 py-2.5 text-xs text-blue-700 font-medium w-fit shadow-xs dark:border-blue-500/25 dark:bg-slate-900 dark:text-blue-300"
           >
             <StatusPulse status="online" size="sm" />
             <span>{selectedModel.name} is reasoning & streaming tokens...</span>
@@ -969,6 +1037,7 @@ export const ChatView: React.FC = () => {
         )}
 
         <div ref={messagesEndRef} />
+        </div>
       </div>
 
       {/* Composer Bottom Box */}
@@ -979,9 +1048,9 @@ export const ChatView: React.FC = () => {
             {attachments.map((att, idx) => (
               <div
                 key={idx}
-                className="flex items-center gap-1.5 rounded-xl bg-indigo-50 border border-indigo-200 px-2.5 py-1 text-xs text-indigo-900 dark:bg-indigo-500/15 dark:border-indigo-500/30 dark:text-indigo-200"
+                className="flex items-center gap-1.5 rounded-xl bg-blue-50 border border-blue-200 px-2.5 py-1 text-xs text-blue-900 dark:bg-blue-500/15 dark:border-blue-500/30 dark:text-blue-200"
               >
-                <FileText className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
+                <FileText className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
                 <span className="font-semibold truncate max-w-[160px]">{att.name}</span>
                 <button
                   onClick={() => setAttachments((prev) => prev.filter((_, i) => i !== idx))}
@@ -1058,17 +1127,17 @@ export const ChatView: React.FC = () => {
                 value={inputMessage}
                 onChange={(e) => setInputMessage(e.target.value)}
                 placeholder={`Message ${selectedModel.name}... (Type / for commands)`}
-                className="studio-input w-full rounded-2xl bg-[#F8FAFF] py-3 pl-12 pr-40 text-sm dark:bg-slate-900"
+                className="studio-input w-full rounded-2xl bg-[#F8FAFC] py-3 pl-12 pr-40 text-sm dark:bg-slate-900"
               />
 
             <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={handleOpenMagicPolish}
-                className="flex items-center gap-1 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/80 px-2.5 py-1.5 text-xs font-semibold transition-all cursor-pointer active:scale-95 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/30 dark:hover:bg-indigo-500/25"
+                className="flex items-center gap-1 rounded-xl bg-[#DBEAFE]/80 hover:bg-[#DBEAFE] text-[#2563EB] border border-[#BFDBFE] px-2.5 py-1.5 text-xs font-semibold transition-all cursor-pointer active:scale-95 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/30 dark:hover:bg-blue-500/25"
                 title="Magic Prompt Enhancer: Polish raw ideas into master-grade prompts"
               >
-                <Sparkles className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
+                <Sparkles className="h-3.5 w-3.5 text-[#F43F5E] dark:text-rose-400" />
                 <span className="hidden sm:inline">Polish</span>
               </button>
 
@@ -1088,8 +1157,8 @@ export const ChatView: React.FC = () => {
                   disabled={!inputMessage.trim() && attachments.length === 0}
                   className={`flex h-8 w-8 items-center justify-center rounded-xl transition-all ${
                     inputMessage.trim() || attachments.length > 0
-                      ? 'bg-indigo-600 text-white shadow-sm hover:bg-indigo-700 active:scale-95 dark:bg-indigo-500 dark:hover:bg-indigo-400'
-                      : 'bg-slate-100 text-slate-300 cursor-not-allowed dark:bg-slate-800 dark:text-slate-600'
+                      ? 'bg-[#2563EB] text-white shadow-sm shadow-blue-600/25 hover:bg-[#1D4ED8] active:scale-95 dark:bg-blue-500 dark:hover:bg-blue-400'
+                      : 'bg-[#DBEAFE] text-[#2563EB]/60 cursor-not-allowed dark:bg-slate-800 dark:text-slate-600'
                   }`}
                 >
                   <Send className="h-4 w-4" />
@@ -1120,13 +1189,13 @@ export const ChatView: React.FC = () => {
             {/* Modal Header */}
             <div className="border-b border-slate-100 bg-white px-5 py-4 flex items-center justify-between shrink-0 dark:border-slate-800 dark:bg-slate-900">
               <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-400 dark:border-indigo-500/30">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600 border border-blue-100 dark:bg-blue-500/15 dark:text-blue-400 dark:border-blue-500/30">
                   <Wand2 className="h-4.5 w-4.5" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-[#172554] flex items-center gap-2 dark:text-white">
+                  <h3 className="text-sm font-bold text-[#0F172A] flex items-center gap-2 dark:text-white">
                     Magic Prompt Polish
-                    <span className="text-[10px] bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-md font-semibold dark:bg-indigo-500/15 dark:text-indigo-300">
+                    <span className="text-[10px] bg-blue-50 text-blue-700 px-2 py-0.5 rounded-md font-semibold dark:bg-blue-500/15 dark:text-blue-300">
                       Meta-Prompt
                     </span>
                   </h3>
@@ -1163,7 +1232,7 @@ export const ChatView: React.FC = () => {
                       key={idx}
                       type="button"
                       onClick={() => handleApplyPolishStarter(s.prompt, s.domain)}
-                      className="rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 px-2.5 py-1 text-slate-700 font-medium transition-all dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-indigo-500/20 dark:hover:text-indigo-300"
+                      className="rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-blue-700 px-2.5 py-1 text-slate-700 font-medium transition-all dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-blue-500/20 dark:hover:text-blue-300"
                     >
                       {s.label}
                     </button>
@@ -1193,7 +1262,7 @@ export const ChatView: React.FC = () => {
               </div>
 
               {isPolishing ? (
-                <div className="flex flex-col items-center justify-center p-8 text-indigo-600 space-y-2 dark:text-indigo-400">
+                <div className="flex flex-col items-center justify-center p-8 text-blue-600 space-y-2 dark:text-blue-400">
                   <Loader2 className="h-6 w-6 animate-spin" />
                   <span className="font-semibold text-xs text-slate-600 dark:text-slate-400">Architecting master-level prompt...</span>
                 </div>
@@ -1201,7 +1270,7 @@ export const ChatView: React.FC = () => {
                 <div className="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800">
                   <div className="flex items-center justify-between">
                     <div>
-                      <span className="font-bold text-[#172554] text-xs flex items-center gap-1.5 dark:text-white">
+                      <span className="font-bold text-[#0F172A] text-xs flex items-center gap-1.5 dark:text-white">
                         <Sparkles className="h-4 w-4 text-amber-500 fill-amber-500" />
                         {polishedResult.title || `Master Prompt (${polishedResult.domain.toUpperCase()})`}
                       </span>
@@ -1214,7 +1283,7 @@ export const ChatView: React.FC = () => {
                     </span>
                   </div>
 
-                  <div className="rounded-xl bg-slate-950 p-4 border border-slate-800 text-indigo-100 font-mono text-xs whitespace-pre-wrap max-h-56 overflow-y-auto leading-relaxed">
+                  <div className="rounded-xl bg-slate-950 p-4 border border-slate-800 text-blue-100 font-mono text-xs whitespace-pre-wrap max-h-56 overflow-y-auto leading-relaxed">
                     {polishedResult.master_prompt || polishedResult.enhanced_user_prompt}
                   </div>
                 </div>
@@ -1236,7 +1305,7 @@ export const ChatView: React.FC = () => {
                   type="button"
                   disabled={!polishedResult}
                   onClick={() => handleApplyPolishedToComposer()}
-                  className="studio-btn-secondary text-indigo-700 dark:text-indigo-300"
+                  className="studio-btn-secondary text-blue-700 dark:text-blue-300"
                 >
                   Apply to Composer
                 </button>

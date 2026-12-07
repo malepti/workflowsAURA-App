@@ -15,14 +15,14 @@ export const ToastContainer: React.FC = () => {
             success: <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />,
             error: <AlertCircle className="h-4 w-4 text-rose-600 dark:text-rose-400 shrink-0" />,
             warning: <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />,
-            info: <Info className="h-4 w-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+            info: <Info className="h-4 w-4 text-blue-600 dark:text-blue-400 shrink-0" />
           };
 
           const bgStyles = {
             success: 'border-emerald-200/90 bg-white/95 text-emerald-950 dark:border-emerald-500/30 dark:bg-slate-900/95 dark:text-emerald-100',
             error: 'border-rose-200/90 bg-white/95 text-rose-950 dark:border-rose-500/30 dark:bg-slate-900/95 dark:text-rose-100',
             warning: 'border-amber-200/90 bg-white/95 text-amber-950 dark:border-amber-500/30 dark:bg-slate-900/95 dark:text-amber-100',
-            info: 'border-indigo-200/90 bg-white/95 text-indigo-950 dark:border-indigo-500/30 dark:bg-slate-900/95 dark:text-indigo-100'
+            info: 'border-blue-200/90 bg-white/95 text-blue-950 dark:border-blue-500/30 dark:bg-slate-900/95 dark:text-blue-100'
           };
 
           return (

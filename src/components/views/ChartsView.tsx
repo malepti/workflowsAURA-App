@@ -6,7 +6,7 @@ import {
 } from 'recharts';
 import { useApp } from '../../context/AppContext';
 
-const COLORS = ['#4f46e5', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
+const COLORS = ['#2563EB', '#10b981', '#f59e0b', '#ef4444', '#F43F5E', '#ec4899'];
 
 export const ChartsView: React.FC = () => {
   const { addToast } = useApp();
@@ -174,15 +174,15 @@ export const ChartsView: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto bg-[#F8FAFF] p-4 sm:p-6 lg:p-8 space-y-6">
+    <div className="flex-1 overflow-y-auto bg-[#F8FAFC] p-4 sm:p-6 lg:p-8 space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-indigo-600 font-semibold text-xs mb-1">
+          <div className="flex items-center gap-2 text-blue-600 font-semibold text-xs mb-1">
             <BarChart3 className="h-4 w-4" />
             <span>DATA VISUALIZATION</span>
           </div>
-          <h1 className="text-2xl font-bold text-[#172554]">Interactive Charts</h1>
+          <h1 className="text-2xl font-bold text-[#0F172A]">Interactive Charts</h1>
           <p className="text-xs text-slate-500">
             Paste JSON array data or CSV data (as JSON) and instantly render beautiful, interactive charts.
           </p>
@@ -192,31 +192,31 @@ export const ChartsView: React.FC = () => {
         <div className="flex items-center gap-2 p-1 bg-white rounded-xl border border-slate-200 shadow-2xs">
           <button
             onClick={() => setChartType('bar')}
-            className={`p-2 rounded-lg flex items-center gap-2 text-xs font-semibold transition-colors ${chartType === 'bar' ? 'bg-indigo-50 text-indigo-600' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'}`}
+            className={`p-2 rounded-lg flex items-center gap-2 text-xs font-semibold transition-colors ${chartType === 'bar' ? 'bg-blue-50 text-blue-600' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'}`}
           >
             <BarChart3 className="h-4 w-4" /> <span className="hidden sm:inline">Bar Chart</span>
           </button>
           <button
             onClick={() => setChartType('line')}
-            className={`p-2 rounded-lg flex items-center gap-2 text-xs font-semibold transition-colors ${chartType === 'line' ? 'bg-indigo-50 text-indigo-600' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'}`}
+            className={`p-2 rounded-lg flex items-center gap-2 text-xs font-semibold transition-colors ${chartType === 'line' ? 'bg-blue-50 text-blue-600' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'}`}
           >
             <LineChartIcon className="h-4 w-4" /> <span className="hidden sm:inline">Line Chart</span>
           </button>
           <button
             onClick={() => setChartType('pie')}
-            className={`p-2 rounded-lg flex items-center gap-2 text-xs font-semibold transition-colors ${chartType === 'pie' ? 'bg-indigo-50 text-indigo-600' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'}`}
+            className={`p-2 rounded-lg flex items-center gap-2 text-xs font-semibold transition-colors ${chartType === 'pie' ? 'bg-blue-50 text-blue-600' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'}`}
           >
             <PieChartIcon className="h-4 w-4" /> <span className="hidden sm:inline">Pie Chart</span>
           </button>
           <button
             onClick={() => setChartType('area')}
-            className={`p-2 rounded-lg flex items-center gap-2 text-xs font-semibold transition-colors ${chartType === 'area' ? 'bg-indigo-50 text-indigo-600' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'}`}
+            className={`p-2 rounded-lg flex items-center gap-2 text-xs font-semibold transition-colors ${chartType === 'area' ? 'bg-blue-50 text-blue-600' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'}`}
           >
             <AreaChartIcon className="h-4 w-4" /> <span className="hidden lg:inline">Area Chart</span>
           </button>
           <button
             onClick={() => setChartType('scatter')}
-            className={`p-2 rounded-lg flex items-center gap-2 text-xs font-semibold transition-colors ${chartType === 'scatter' ? 'bg-indigo-50 text-indigo-600' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'}`}
+            className={`p-2 rounded-lg flex items-center gap-2 text-xs font-semibold transition-colors ${chartType === 'scatter' ? 'bg-blue-50 text-blue-600' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'}`}
           >
             <ScatterChartIcon className="h-4 w-4" /> <span className="hidden lg:inline">Scatter</span>
           </button>
@@ -228,7 +228,7 @@ export const ChartsView: React.FC = () => {
         <div className="lg:col-span-1 rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-2xs flex flex-col">
           <div className="flex items-center justify-between bg-slate-50 px-4 py-2.5 border-b border-slate-200 text-xs text-slate-600 font-medium">
             <div className="flex items-center gap-2">
-              <Code2 className="h-4 w-4 text-indigo-600" />
+              <Code2 className="h-4 w-4 text-blue-600" />
               <span>data.json</span>
             </div>
             <button
@@ -241,7 +241,7 @@ export const ChartsView: React.FC = () => {
           <textarea
             value={jsonInput}
             onChange={(e) => setJsonInput(e.target.value)}
-            className="flex-1 w-full bg-slate-900 text-emerald-400 font-mono text-xs p-4 leading-relaxed resize-none focus:outline-none selection:bg-indigo-600"
+            className="flex-1 w-full bg-slate-900 text-emerald-400 font-mono text-xs p-4 leading-relaxed resize-none focus:outline-none selection:bg-blue-600"
             spellCheck={false}
           />
         </div>

@@ -1,13 +1,22 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../../context/AppContext';
-import { Mail, Lock, User, ArrowRight, Loader2, Sparkles, Sun, Moon } from 'lucide-react';
+import { Mail, Lock, User, ArrowRight, ArrowLeft, Loader2, Sun, Moon } from 'lucide-react';
 import { getApiBase } from '../../lib/apiConfig';
 import { springTransition } from '../ui/MotionPrimitives';
+import { AuraLogo } from '../ui/AuraLogo';
 
-export const AuthView: React.FC = () => {
+interface AuthViewProps {
+  initialMode?: 'login' | 'signup';
+  onBackToLanding?: () => void;
+}
+
+export const AuthView: React.FC<AuthViewProps> = ({
+  initialMode = 'login',
+  onBackToLanding,
+}) => {
   const { login, addToast, theme, toggleTheme } = useApp();
-  const [isLogin, setIsLogin] = useState(true);
+  const [isLogin, setIsLogin] = useState(initialMode === 'login');
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     email: '',
@@ -58,10 +67,22 @@ export const AuthView: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen w-screen flex items-center justify-center bg-[#F8FAFF] relative overflow-hidden dark:bg-[#0B1120] transition-colors duration-200">
+    <div className="min-h-[100dvh] w-full px-3 sm:px-6 flex items-center justify-center bg-[#F8FAFC] relative overflow-hidden dark:bg-[#090E1A] transition-colors duration-200">
       {/* Subtle ambient glow */}
-      <div className="pointer-events-none absolute top-[-12%] left-[-8%] w-[38%] h-[38%] bg-indigo-500/12 rounded-full blur-[120px] dark:bg-indigo-500/20" />
-      <div className="pointer-events-none absolute bottom-[-12%] right-[-8%] w-[38%] h-[38%] bg-violet-500/12 rounded-full blur-[120px] dark:bg-violet-500/20" />
+      <div className="pointer-events-none absolute top-[-12%] left-[-8%] w-[38%] h-[38%] bg-blue-500/12 rounded-full blur-[120px] dark:bg-blue-500/20" />
+      <div className="pointer-events-none absolute bottom-[-12%] right-[-8%] w-[38%] h-[38%] bg-rose-500/12 rounded-full blur-[120px] dark:bg-rose-500/20" />
+
+      {/* Back to Landing button if provided */}
+      {onBackToLanding && (
+        <button
+          type="button"
+          onClick={onBackToLanding}
+          className="absolute top-5 left-5 z-20 inline-flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white/90 px-3 py-2 text-xs font-semibold text-[#0F172A] shadow-xs hover:border-[#BFDBFE] hover:bg-[#EFF6FF] hover:text-[#2563EB] transition-all cursor-pointer dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-blue-500/40"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          <span>Back to Overview</span>
+        </button>
+      )}
 
       {/* Theme Toggle in corner */}
       <button
@@ -79,10 +100,8 @@ export const AuthView: React.FC = () => {
         className="w-full max-w-md p-8 bg-white/90 backdrop-blur-xl rounded-3xl shadow-[0_12px_40px_rgba(15,23,42,0.06)] border border-[#E2E8F0] relative z-10 mx-4 dark:bg-slate-900/90 dark:border-slate-800 dark:shadow-[0_16px_48px_rgba(0,0,0,0.45)]"
       >
         <div className="flex flex-col items-center mb-7">
-          <div className="h-12 w-12 rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-violet-500 flex items-center justify-center shadow-md shadow-indigo-500/25 mb-4">
-            <Sparkles className="w-6 h-6 text-white" />
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#172554] dark:text-white">
+          <AuraLogo size={68} animated className="mb-3" />
+          <h1 className="text-2xl font-bold tracking-tight text-[#0F172A] dark:text-white">
             {isLogin ? 'Welcome to AuraAI' : 'Create your account'}
           </h1>
           <p className="text-slate-500 mt-1.5 text-xs text-center max-w-xs dark:text-slate-400">
@@ -153,7 +172,7 @@ export const AuthView: React.FC = () => {
           <button
             type="submit"
             disabled={loading}
-            className="studio-btn-primary w-full py-3 text-sm mt-2"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#F43F5E] px-4 py-3 text-sm font-semibold text-white shadow-sm shadow-blue-600/25 hover:from-[#1D4ED8] hover:to-[#E11D48] active:scale-[0.98] transition-all duration-150 disabled:opacity-50 w-full mt-2"
           >
             {loading ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -171,7 +190,7 @@ export const AuthView: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsLogin(!isLogin)}
-            className="text-indigo-600 font-semibold hover:text-indigo-700 underline underline-offset-2 dark:text-indigo-400 dark:hover:text-indigo-300"
+            className="text-blue-600 font-semibold hover:text-blue-700 underline underline-offset-2 dark:text-blue-400 dark:hover:text-blue-300"
           >
             {isLogin ? 'Sign up' : 'Log in'}
           </button>

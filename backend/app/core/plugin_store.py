@@ -203,6 +203,20 @@ PLUGIN_CATALOG: List[Dict[str, Any]] = [
         "whereUsed": "Chat & Workflow Automations",
         "providers": ["google_calendar"],
     },
+    {
+        "id": "plug_knowledge_graph",
+        "name": "Neural Knowledge Base (Graphify)",
+        "category": "Data",
+        "description": "Opt-in per-PDF and Chat Second Brain knowledge graphs: choose Vector, Graph KB, or Both on upload, reuse verified PDF Q&As at 0 tokens, and save Chat insights.",
+        "isEnabled": False,
+        "isBuiltIn": True,
+        "iconName": "Network",
+        "permissions": ["Per-user isolated graphs", "Save curated Q&A memory", "Graph-guided RAG"],
+        "status": "connected",
+        "author": "AuraAI Official",
+        "usageCount": 540,
+        "whereUsed": "Document Analysis & Chat Home",
+    },
 ]
 
 
@@ -231,7 +245,7 @@ async def get_active_plugin_config(user_id: str, plugin_id: str) -> Optional[Dic
     and no user-specific record exists yet.
     """
     rec = await get_plugin_raw_record(user_id, plugin_id)
-    if not rec and user_id != "guest_user_default" and plugin_id not in ("plug_vectordb", "plug_image"):
+    if not rec and user_id != "guest_user_default" and plugin_id not in ("plug_vectordb", "plug_image", "plug_knowledge_graph"):
         rec = await get_plugin_raw_record("guest_user_default", plugin_id)
     if not rec or not rec.get("isEnabled", False):
         return None
@@ -329,7 +343,7 @@ async def list_plugins_for_user(user_id: str) -> List[Dict[str, Any]]:
     items: List[Dict[str, Any]] = []
     for base in PLUGIN_CATALOG:
         rec = await get_plugin_raw_record(user_id, base["id"])
-        if not rec and user_id != "guest_user_default" and base["id"] not in ("plug_vectordb", "plug_image"):
+        if not rec and user_id != "guest_user_default" and base["id"] not in ("plug_vectordb", "plug_image", "plug_knowledge_graph"):
             rec = await get_plugin_raw_record("guest_user_default", base["id"])
 
         item = {**base}

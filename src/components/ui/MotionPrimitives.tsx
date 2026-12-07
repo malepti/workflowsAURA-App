@@ -91,7 +91,7 @@ export const AnimatedTabs: React.FC<{
 }> = ({ tabs, activeTab, onChange, layoutId, className = '', size = 'md' }) => {
   return (
     <div
-      className={`inline-flex items-center gap-1 rounded-xl border border-[#E2E8F0] bg-[#F8FAFF] p-1 dark:border-slate-800 dark:bg-slate-900/90 ${className}`}
+      className={`inline-flex items-center gap-1 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-1 dark:border-slate-800 dark:bg-slate-900/90 ${className}`}
     >
       {tabs.map((tab) => {
         const isActive = tab.id === activeTab;
@@ -104,7 +104,7 @@ export const AnimatedTabs: React.FC<{
               size === 'sm' ? 'px-2.5 py-1 text-[11px]' : 'px-3 py-1.5 text-xs'
             } ${
               isActive
-                ? 'text-[#172554] dark:text-white font-semibold'
+                ? 'text-[#0F172A] dark:text-white font-semibold'
                 : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
             }`}
           >
@@ -122,7 +122,7 @@ export const AnimatedTabs: React.FC<{
                 <span
                   className={`rounded-full px-1.5 py-0.2 text-[10px] font-semibold tabular-nums ${
                     isActive
-                      ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300'
+                      ? 'bg-blue-50 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300'
                       : 'bg-slate-200/70 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
                   }`}
                 >
@@ -184,7 +184,7 @@ export const AnimatedScoreRing: React.FC<{
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-        <span className="text-lg font-bold tracking-tight text-[#172554] dark:text-white tabular-nums leading-none">
+        <span className="text-lg font-bold tracking-tight text-[#0F172A] dark:text-white tabular-nums leading-none">
           {clamped}
         </span>
         <span className="text-[9px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mt-0.5">

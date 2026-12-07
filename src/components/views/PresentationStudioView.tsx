@@ -15,6 +15,7 @@ import { useApp } from '../../context/AppContext';
 import { getApiBase } from '../../lib/apiConfig';
 import { motion, AnimatePresence } from 'motion/react';
 import { AnimatedTabs, StatusPulse, springTransition } from '../ui/MotionPrimitives';
+import { AuraLogo } from '../ui/AuraLogo';
 
 const API_BASE = getApiBase();
 const PRESENTON_UPLOAD_URL = 'http://localhost:3001/upload';
@@ -161,21 +162,21 @@ export const PresentationStudioView: React.FC = () => {
   return (
     <div
       ref={containerRef}
-      className={`flex flex-col bg-[#F8FAFF] dark:bg-[#0B1120] transition-colors ${
+      className={`flex flex-col min-w-0 bg-[#F8FAFC] dark:bg-[#090E1A] transition-colors ${
         isFullscreen
           ? 'fixed inset-0 z-50 p-2 bg-slate-900'
-          : 'flex-1 h-full min-h-0 w-full p-3 sm:p-4 overflow-hidden flex flex-col gap-3'
+          : 'flex-1 h-full min-h-[380px] w-full p-2.5 sm:p-4 overflow-hidden flex flex-col gap-3'
       }`}
     >
       {/* Clean Studio Header Bar */}
       <div className="studio-card px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shrink-0 dark:bg-indigo-500/15 dark:border-indigo-500/25 dark:text-indigo-400">
+          <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0 dark:bg-blue-500/15 dark:border-blue-500/25 dark:text-blue-400">
             <Presentation className="w-4.5 h-4.5" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-base font-bold text-[#172554] tracking-tight dark:text-white">
+              <h1 className="text-base font-bold text-[#0F172A] tracking-tight dark:text-white">
                 AI Slide & Doc Studio
               </h1>
               <span
@@ -233,7 +234,7 @@ export const PresentationStudioView: React.FC = () => {
             className="studio-btn-secondary py-1.5 px-3"
             title="Switch active generation model"
           >
-            <Cpu className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+            <Cpu className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
             <span className="max-w-[120px] truncate">{selectedModel.name}</span>
           </button>
 
@@ -274,15 +275,42 @@ export const PresentationStudioView: React.FC = () => {
       >
         {/* Loading Overlay */}
         {isIframeLoading && (
-          <div className="absolute inset-0 bg-white/95 backdrop-blur-xs z-10 flex flex-col items-center justify-center gap-3 dark:bg-slate-950/95">
-            <div className="w-9 h-9 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin dark:border-indigo-400" />
-            <div className="text-center">
-              <p className="text-sm font-bold text-[#172554] dark:text-white">
-                {currentTab === 'create' ? 'Loading AI Slide & Doc Studio...' : 'Loading Your Presentations...'}
-              </p>
-              <p className="text-xs text-slate-500 mt-0.5 dark:text-slate-400">
-                Connecting with {selectedModel.name}
-              </p>
+          <div className="absolute inset-0 bg-white/95 backdrop-blur-xs z-10 flex flex-col items-center justify-center select-none py-6 px-4 dark:bg-slate-950/95">
+            <div className="relative flex items-center justify-center">
+              <div className="absolute w-28 h-28 rounded-full bg-gradient-to-tr from-blue-500/25 via-rose-500/20 to-blue-400/20 blur-2xl animate-pulse pointer-events-none" />
+              <div className="relative w-20 h-20 rounded-full border-2 border-transparent border-t-[#2563EB] border-r-[#F43F5E] animate-spin [animation-duration:2.5s] flex items-center justify-center">
+                <div className="absolute -top-1 left-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-[#2563EB] shadow-[0_0_8px_#3b82f6]" />
+              </div>
+              <div className="absolute w-14 h-14 rounded-full border-2 border-dashed border-rose-400/55 border-b-[#3B82F6] animate-spin [animation-duration:4s] [animation-direction:reverse] flex items-center justify-center">
+                <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-[#F43F5E] shadow-[0_0_6px_#fb7185]" />
+              </div>
+              <div className="absolute flex items-center justify-center">
+                <AuraLogo size={42} animated />
+              </div>
+            </div>
+
+            <div className="mt-5 flex flex-col items-center gap-1.5 text-center">
+              <div className="flex items-center gap-2">
+                <span className="text-base sm:text-lg font-black tracking-wider bg-gradient-to-r from-[#1E3A8A] via-[#2563EB] to-[#F43F5E] dark:from-white dark:via-blue-300 dark:to-rose-400 bg-clip-text text-transparent">
+                  AuraAI
+                </span>
+                <span className="text-xs font-extrabold uppercase px-2 py-0.5 rounded-full bg-[#DBEAFE] text-[#2563EB] border border-[#BFDBFE] tracking-wider dark:bg-blue-950/70 dark:text-blue-300 dark:border-blue-800">
+                  SLIDE STUDIO
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                <span>
+                  {currentTab === 'create'
+                    ? `Connecting Slide Studio (${selectedModel.name})`
+                    : 'Loading Your Presentations'}
+                </span>
+                <span className="inline-flex gap-1 items-center">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB] animate-bounce [animation-delay:0ms]" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#3B82F6] animate-bounce [animation-delay:150ms]" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#F43F5E] animate-bounce [animation-delay:300ms]" />
+                </span>
+              </div>
             </div>
           </div>
         )}
@@ -353,8 +381,8 @@ export const PresentationStudioView: React.FC = () => {
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Cpu className="w-4.5 h-4.5 text-indigo-600 dark:text-indigo-400" />
-                <h3 className="font-bold text-[#172554] text-sm dark:text-white">Select Generation Model</h3>
+                <Cpu className="w-4.5 h-4.5 text-blue-600 dark:text-blue-400" />
+                <h3 className="font-bold text-[#0F172A] text-sm dark:text-white">Select Generation Model</h3>
               </div>
               <button
                 onClick={() => setShowModelPicker(false)}
@@ -374,7 +402,7 @@ export const PresentationStudioView: React.FC = () => {
                   onClick={() => handleSelectModel(m)}
                   className={`p-3 rounded-xl border text-xs cursor-pointer transition-all flex items-center justify-between ${
                     selectedModel.id === m.id
-                      ? 'border-indigo-500 bg-indigo-50/60 font-semibold dark:bg-indigo-500/15 dark:border-indigo-400'
+                      ? 'border-blue-500 bg-blue-50/60 font-semibold dark:bg-blue-500/15 dark:border-blue-400'
                       : 'border-[#E2E8F0] hover:border-slate-300 bg-white dark:border-slate-800 dark:bg-slate-950/60 dark:hover:border-slate-700'
                   }`}
                 >
@@ -384,7 +412,7 @@ export const PresentationStudioView: React.FC = () => {
                       {m.provider} {m.isLocal ? '• Local Ollama' : '• Cloud Inference'}
                     </p>
                   </div>
-                  {selectedModel.id === m.id && <Check className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />}
+                  {selectedModel.id === m.id && <Check className="w-4 h-4 text-blue-600 dark:text-blue-400" />}
                 </div>
               ))}
             </div>

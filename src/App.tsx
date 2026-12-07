@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { MotionConfig, AnimatePresence } from 'motion/react';
 import { AppProvider, useApp } from './context/AppContext';
 import { Navbar } from './components/Navbar';
@@ -11,6 +11,7 @@ import { Sidebar } from './components/Sidebar';
 import { RightPanel } from './components/RightPanel';
 import { ToastContainer } from './components/ToastContainer';
 import { PageTransition } from './components/ui/MotionPrimitives';
+import { AuraLogo } from './components/ui/AuraLogo';
 import { HomeView } from './components/views/HomeView';
 import { ChatView } from './components/views/ChatView';
 import { ExploreModelsView } from './components/views/ExploreModelsView';
@@ -25,16 +26,20 @@ import { PromptStudioView } from './components/views/PromptStudioView';
 import { PresentationStudioView } from './components/views/PresentationStudioView';
 
 import { DocumentAnalysisView } from './components/views/DocumentAnalysisView';
+import { KnowledgeBaseView } from './components/views/KnowledgeBaseView';
 import { AnalyticsView } from './components/views/AnalyticsView';
 import { AccountSettingsView } from './components/views/AccountSettingsView';
 import { AdminConsoleView } from './components/views/AdminConsoleView';
 import { UserGuideView } from './components/views/UserGuideView';
 import { AuthView } from './components/views/AuthView';
+import { LandingView } from './components/views/LandingView';
 import { ChartsView } from './components/views/ChartsView';
 import { Loader2 } from 'lucide-react';
 
 const MainContent: React.FC = () => {
   const { currentView, startNewChat, isAuthenticated, isAppReady } = useApp();
+  const [unauthPage, setUnauthPage] = useState<'landing' | 'auth'>('landing');
+  const [authInitialMode, setAuthInitialMode] = useState<'login' | 'signup'>('login');
 
   // Keyboard shortcut listener for Cmd/Ctrl+K to start new chat
   useEffect(() => {
@@ -74,6 +79,8 @@ const MainContent: React.FC = () => {
         return <PromptStudioView />;
       case 'doc-analysis':
         return <DocumentAnalysisView />;
+      case 'knowledge-base':
+        return <KnowledgeBaseView />;
       case 'presentation-studio':
         return <PresentationStudioView />;
       case 'charts':
@@ -94,7 +101,19 @@ const MainContent: React.FC = () => {
   if (!isAuthenticated) {
     return (
       <>
-        <AuthView />
+        {unauthPage === 'landing' ? (
+          <LandingView
+            onGetStarted={(mode = 'signup') => {
+              setAuthInitialMode(mode);
+              setUnauthPage('auth');
+            }}
+          />
+        ) : (
+          <AuthView
+            initialMode={authInitialMode}
+            onBackToLanding={() => setUnauthPage('landing')}
+          />
+        )}
         <ToastContainer />
       </>
     );
@@ -102,24 +121,25 @@ const MainContent: React.FC = () => {
 
   if (!isAppReady) {
     return (
-      <div className="flex h-screen w-screen flex-col items-center justify-center gap-3 bg-[#F8FAFF] dark:bg-[#0B1120]">
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-600/10 dark:bg-indigo-500/20">
-          <Loader2 className="w-6 h-6 text-indigo-600 dark:text-indigo-400 animate-spin" />
+      <div className="flex h-[100dvh] w-full flex-col items-center justify-center gap-3 bg-[#F8FAFC] dark:bg-[#090E1A]">
+        <AuraLogo size={64} animated />
+        <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+          <Loader2 className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 animate-spin" />
+          <span>Initializing AuraAI workspace...</span>
         </div>
-        <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Initializing AuraAI workspace...</p>
       </div>
     );
   }
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#F8FAFF] dark:bg-[#0B1120] transition-colors duration-200">
+      <div className="flex h-[100dvh] w-full max-w-full flex-col overflow-hidden bg-[#F8FAFC] dark:bg-[#090E1A] transition-colors duration-200">
         <Navbar />
-        <div className="flex flex-1 overflow-hidden">
+        <div className="flex flex-1 min-w-0 overflow-hidden relative">
           <Sidebar />
-          <main className="flex-1 overflow-hidden flex flex-col relative">
+          <main className="flex-1 min-w-0 overflow-hidden flex flex-col relative">
             <AnimatePresence mode="wait">
-              <PageTransition viewKey={currentView} className="flex-1 overflow-hidden flex flex-col h-full">
+              <PageTransition viewKey={currentView} className="flex-1 min-w-0 overflow-hidden flex flex-col h-full">
                 {renderCurrentView()}
               </PageTransition>
             </AnimatePresence>

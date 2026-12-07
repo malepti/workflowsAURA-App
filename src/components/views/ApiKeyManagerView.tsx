@@ -267,15 +267,15 @@ print(response.content)`
   };
 
   return (
-    <div className="flex-1 bg-[#F8FAFF] text-slate-800 overflow-y-auto p-4 sm:p-6 lg:p-8 dark:bg-[#0B1120] dark:text-slate-100">
+    <div className="flex-1 bg-[#F8FAFC] text-slate-800 overflow-y-auto p-4 sm:p-6 lg:p-8 dark:bg-[#090E1A] dark:text-slate-100">
       <div className="max-w-6xl mx-auto space-y-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-5 dark:border-slate-800">
           <div>
-            <div className="flex items-center gap-2 text-indigo-600 text-xs font-semibold mb-1 dark:text-indigo-400">
+            <div className="flex items-center gap-2 text-blue-600 text-xs font-semibold mb-1 dark:text-blue-400">
               <Key className="w-4 h-4" />
               <span>API Key & Integration Hub</span>
             </div>
-            <h1 className="text-2xl font-bold text-[#172554] tracking-tight dark:text-white">
+            <h1 className="text-2xl font-bold text-[#0F172A] tracking-tight dark:text-white">
               API Key Management & Monitoring
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 mt-1 dark:text-slate-400">
@@ -300,12 +300,12 @@ print(response.content)`
           <div className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="studio-card p-4 flex items-center gap-3.5">
-                <div className="p-3 bg-indigo-50 text-indigo-600 rounded-xl border border-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-400 dark:border-indigo-500/25">
+                <div className="p-3 bg-blue-50 text-blue-600 rounded-xl border border-blue-100 dark:bg-blue-500/15 dark:text-blue-400 dark:border-blue-500/25">
                   <Key className="w-5 h-5" />
                 </div>
                 <div>
                   <div className="text-xs text-slate-500 font-medium dark:text-slate-400">Issued Developer Keys</div>
-                  <div className="text-xl font-bold text-[#172554] mt-0.5 tabular-nums dark:text-white">
+                  <div className="text-xl font-bold text-[#0F172A] mt-0.5 tabular-nums dark:text-white">
                     {developerKeys.length} Keys
                   </div>
                   <div className="text-[11px] text-emerald-600 font-semibold mt-0.5 dark:text-emerald-400">
@@ -334,13 +334,13 @@ print(response.content)`
 
               <div className="studio-card p-4 flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="p-3 bg-purple-50 text-purple-600 rounded-xl border border-purple-100 dark:bg-purple-500/15 dark:text-purple-400 dark:border-purple-500/25">
+                  <div className="p-3 bg-rose-50 text-rose-600 rounded-xl border border-rose-100 dark:bg-rose-500/15 dark:text-rose-400 dark:border-rose-500/25">
                     <Clock className="w-5 h-5" />
                   </div>
                   <div>
                     <div className="text-xs text-slate-500 font-medium dark:text-slate-400">Usage & Credit Audit</div>
-                    <div className="text-xs text-[#172554] font-bold mt-0.5 dark:text-white">Token Deduction Logs</div>
-                    <div className="text-[11px] text-indigo-600 mt-0.5 dark:text-indigo-400">Real-time tracking</div>
+                    <div className="text-xs text-[#0F172A] font-bold mt-0.5 dark:text-white">Token Deduction Logs</div>
+                    <div className="text-[11px] text-blue-600 mt-0.5 dark:text-blue-400">Real-time tracking</div>
                   </div>
                 </div>
                 <button
@@ -353,19 +353,19 @@ print(response.content)`
             </div>
 
             {/* Info Banner */}
-            <div className="rounded-2xl border border-indigo-100 bg-gradient-to-r from-indigo-50/70 via-white to-violet-50/50 p-5 flex flex-col sm:flex-row sm:items-center gap-4 dark:border-indigo-500/25 dark:from-indigo-500/10 dark:via-slate-900 dark:to-violet-500/10">
-              <div className="p-3 bg-indigo-50 text-indigo-600 rounded-xl border border-indigo-100 self-start dark:bg-indigo-500/20 dark:text-indigo-400 dark:border-indigo-500/30">
+            <div className="rounded-2xl border border-blue-100 bg-gradient-to-r from-blue-50/70 via-white to-rose-50/50 p-5 flex flex-col sm:flex-row sm:items-center gap-4 dark:border-blue-500/25 dark:from-blue-500/10 dark:via-slate-900 dark:to-rose-500/10">
+              <div className="p-3 bg-blue-50 text-blue-600 rounded-xl border border-blue-100 self-start dark:bg-blue-500/20 dark:text-blue-400 dark:border-blue-500/30">
                 <Cpu className="w-6 h-6" />
               </div>
               <div className="flex-1">
-                <h3 className="text-sm font-bold text-[#172554] flex items-center gap-2 flex-wrap dark:text-white">
+                <h3 className="text-sm font-bold text-[#0F172A] flex items-center gap-2 flex-wrap dark:text-white">
                   <span>Cross-Platform Access to Local Ollama & Cloud Models</span>
                   <span className="text-[10px] bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-md font-semibold border border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30">
                     OpenAI Compatible
                   </span>
                 </h3>
                 <p className="text-xs text-slate-600 mt-1 leading-relaxed dark:text-slate-300">
-                  Use developer keys (<code className="text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-100 dark:bg-indigo-500/20 dark:text-indigo-300 dark:border-indigo-500/30">sk-aura-...</code>) to connect VSCode, LangChain, Cursor, or Python scripts directly to <code className="text-indigo-600 dark:text-indigo-300">aura-ai</code>.
+                  Use developer keys (<code className="text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-100 dark:bg-blue-500/20 dark:text-blue-300 dark:border-blue-500/30">sk-aura-...</code>) to connect VSCode, LangChain, Cursor, or Python scripts directly to <code className="text-blue-600 dark:text-blue-300">aura-ai</code>.
                 </p>
               </div>
               <button
@@ -380,8 +380,8 @@ print(response.content)`
             {/* Keys Table Card */}
             <div className="studio-card overflow-hidden">
               <div className="p-4 border-b border-slate-100 flex items-center justify-between dark:border-slate-800">
-                <h2 className="text-sm font-bold text-[#172554] flex items-center gap-2 dark:text-white">
-                  <Key className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                <h2 className="text-sm font-bold text-[#0F172A] flex items-center gap-2 dark:text-white">
+                  <Key className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                   Active Developer Keys ({developerKeys.length})
                 </h2>
                 <button
@@ -398,7 +398,7 @@ print(response.content)`
                   <div className="w-12 h-12 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto text-slate-400 dark:bg-slate-800 dark:text-slate-500">
                     <Key className="w-6 h-6" />
                   </div>
-                  <h4 className="text-sm font-bold text-[#172554] dark:text-white">No Developer Keys Generated Yet</h4>
+                  <h4 className="text-sm font-bold text-[#0F172A] dark:text-white">No Developer Keys Generated Yet</h4>
                   <p className="text-xs text-slate-500 max-w-sm mx-auto dark:text-slate-400">
                     Create a developer key to connect your local applications, scripts, or IDE extensions.
                   </p>
@@ -415,19 +415,19 @@ print(response.content)`
                   {developerKeys.map((key) => (
                     <div key={key.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/70 transition-colors dark:hover:bg-slate-800/40">
                       <div className="flex items-start sm:items-center gap-3">
-                        <div className="p-2.5 bg-indigo-50 text-indigo-600 rounded-xl border border-indigo-100 shrink-0 dark:bg-indigo-500/15 dark:text-indigo-400 dark:border-indigo-500/25">
+                        <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl border border-blue-100 shrink-0 dark:bg-blue-500/15 dark:text-blue-400 dark:border-blue-500/25">
                           <Code2 className="w-4 h-4" />
                         </div>
                         <div>
                           <div className="flex items-center gap-2">
-                            <span className="text-sm font-bold text-[#172554] dark:text-white">{key.name}</span>
+                            <span className="text-sm font-bold text-[#0F172A] dark:text-white">{key.name}</span>
                             <span className="text-[10px] bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full border border-emerald-200 font-semibold flex items-center gap-1 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30">
                               <StatusPulse status="online" size="sm" />
                               Active
                             </span>
                           </div>
                           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 mt-1 dark:text-slate-400">
-                            <code className="font-mono text-indigo-700 bg-slate-100 px-2 py-0.5 rounded border border-slate-200 dark:bg-slate-950 dark:text-indigo-300 dark:border-slate-800">
+                            <code className="font-mono text-blue-700 bg-slate-100 px-2 py-0.5 rounded border border-slate-200 dark:bg-slate-950 dark:text-blue-300 dark:border-slate-800">
                               {key.keyMasked}
                             </code>
                             <span>Created: {new Date(key.createdAt).toLocaleDateString()}</span>
@@ -464,12 +464,12 @@ print(response.content)`
             <div className="studio-card p-6 space-y-4">
               <div className="flex items-center justify-between border-b border-slate-100 pb-4 dark:border-slate-800">
                 <div>
-                  <h3 className="text-base font-bold text-[#172554] flex items-center gap-2 dark:text-white">
-                    <Terminal className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+                  <h3 className="text-base font-bold text-[#0F172A] flex items-center gap-2 dark:text-white">
+                    <Terminal className="w-5 h-5 text-blue-600 dark:text-blue-400" />
                     Cross-Platform Local Model Connection
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5 dark:text-slate-400">
-                    OpenAI-compatible base URL: <code className="text-indigo-600 font-mono dark:text-indigo-400">{baseUrl}</code>
+                    OpenAI-compatible base URL: <code className="text-blue-600 font-mono dark:text-blue-400">{baseUrl}</code>
                   </p>
                 </div>
               </div>
@@ -509,7 +509,7 @@ print(response.content)`
                 <ShieldCheck className="w-6 h-6" />
               </div>
               <div className="flex-1">
-                <h3 className="text-sm font-bold text-[#172554] dark:text-white">
+                <h3 className="text-sm font-bold text-[#0F172A] dark:text-white">
                   Zero Credit Deduction Policy & Encryption at Rest
                 </h3>
                 <p className="text-xs text-slate-600 mt-1 leading-relaxed dark:text-slate-300">
@@ -527,7 +527,7 @@ print(response.content)`
 
             <div className="studio-card overflow-hidden">
               <div className="p-4 border-b border-slate-100 flex items-center justify-between dark:border-slate-800">
-                <h2 className="text-sm font-bold text-[#172554] flex items-center gap-2 dark:text-white">
+                <h2 className="text-sm font-bold text-[#0F172A] flex items-center gap-2 dark:text-white">
                   <Lock className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   Connected Provider Credentials ({apiKeys.length})
                 </h2>
@@ -538,7 +538,7 @@ print(response.content)`
                   <div className="w-12 h-12 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto text-slate-400 dark:bg-slate-800 dark:text-slate-500">
                     <Lock className="w-6 h-6" />
                   </div>
-                  <h4 className="text-sm font-bold text-[#172554] dark:text-white">No External Provider Keys Added</h4>
+                  <h4 className="text-sm font-bold text-[#0F172A] dark:text-white">No External Provider Keys Added</h4>
                   <p className="text-xs text-slate-500 max-w-md mx-auto dark:text-slate-400">
                     Connect API keys for OpenAI, Gemini, Claude, Hugging Face, xAI Grok, DeepSeek, Groq, OpenRouter, Mistral, Together AI, Cohere, or Perplexity to use cloud models without consuming platform credits.
                   </p>
@@ -560,7 +560,7 @@ print(response.content)`
                         </div>
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-sm font-bold text-[#172554] dark:text-white">{key.displayName}</span>
+                            <span className="text-sm font-bold text-[#0F172A] dark:text-white">{key.displayName}</span>
                             <span className="text-[10px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md uppercase tracking-wider font-semibold dark:bg-slate-800 dark:text-slate-300">
                               {key.providerName || key.provider}
                             </span>
@@ -573,7 +573,7 @@ print(response.content)`
                             </span>
                             <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold border ${
                               key.isValid
-                                ? 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/30'
+                                ? 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/30'
                                 : 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30'
                             }`}>
                               {key.isValid ? 'Verified' : 'Check Key'}
@@ -648,7 +648,7 @@ print(response.content)`
                 <CheckCircle2 className="w-6 h-6" />
               </div>
               <div>
-                <h3 className="text-lg font-bold text-[#172554] dark:text-white">Developer API Key Created!</h3>
+                <h3 className="text-lg font-bold text-[#0F172A] dark:text-white">Developer API Key Created!</h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">Copy and save your secret key now.</p>
               </div>
             </div>
@@ -662,7 +662,7 @@ print(response.content)`
 
             <div className="space-y-1.5">
               <label className="text-xs text-slate-500 font-semibold dark:text-slate-400">Secret Key</label>
-              <div className="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-xl p-3 font-mono text-xs text-indigo-300 select-all">
+              <div className="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-xl p-3 font-mono text-xs text-blue-300 select-all">
                 <span className="flex-1 break-all">{newlyCreatedKey}</span>
                 <button
                   onClick={() => copyToClipboard(newlyCreatedKey, 'new-key')}
@@ -692,8 +692,8 @@ print(response.content)`
       >
         <form onSubmit={handleCreateDeveloperKey} className="p-6 space-y-4">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
-            <h3 className="text-base font-bold text-[#172554] flex items-center gap-2 dark:text-white">
-              <Cpu className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+            <h3 className="text-base font-bold text-[#0F172A] flex items-center gap-2 dark:text-white">
+              <Cpu className="w-4 h-4 text-blue-600 dark:text-blue-400" />
               Generate Developer Key
             </h3>
             <button
@@ -751,7 +751,7 @@ print(response.content)`
       >
         <form onSubmit={handleAddByokKey} autoComplete="off" className="p-6 space-y-4">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
-            <h3 className="text-base font-bold text-[#172554] flex items-center gap-2 dark:text-white">
+            <h3 className="text-base font-bold text-[#0F172A] flex items-center gap-2 dark:text-white">
               <Lock className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               Add Provider Key (BYOK)
             </h3>
@@ -772,7 +772,7 @@ print(response.content)`
                   href={selectedProviderMeta.docsUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-[11px] font-semibold text-indigo-600 hover:text-indigo-700 flex items-center gap-1 dark:text-indigo-400"
+                  className="text-[11px] font-semibold text-blue-600 hover:text-blue-700 flex items-center gap-1 dark:text-blue-400"
                 >
                   Get {selectedProviderMeta.name} Key <ExternalLink className="w-3 h-3" />
                 </a>

@@ -113,7 +113,7 @@ export const AnalyticsView: React.FC = () => {
 
 
 
-    const colorPalette = ['bg-blue-500', 'bg-purple-500', 'bg-emerald-500', 'bg-amber-500', 'bg-indigo-500'];
+    const colorPalette = ['bg-blue-500', 'bg-rose-500', 'bg-emerald-500', 'bg-amber-500', 'bg-sky-500'];
 
     // Execution mode percentages
     const byokPercent = totalRequests > 0 ? Math.round((byokRequests / totalRequests) * 100) : 0;
@@ -159,16 +159,16 @@ export const AnalyticsView: React.FC = () => {
   }, [conversations, creditTransactions, models]);
 
   return (
-    <div className="flex-1 overflow-y-auto bg-[#F8FAFF] p-4 sm:p-6 lg:p-8 dark:bg-[#0B1120]">
+    <div className="flex-1 overflow-y-auto bg-[#F8FAFC] p-4 sm:p-6 lg:p-8 dark:bg-[#090E1A]">
       <div className="mx-auto max-w-6xl space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-indigo-600 font-semibold text-xs mb-1 dark:text-indigo-400">
+          <div className="flex items-center gap-2 text-blue-600 font-semibold text-xs mb-1 dark:text-blue-400">
             <BarChart3 className="h-4 w-4" />
             <span>Real-Time Telemetry</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#172554] dark:text-white">Usage Analytics</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-[#0F172A] dark:text-white">Usage Analytics</h1>
           <p className="text-xs text-slate-500 mt-0.5 dark:text-slate-400">
             Dynamic telemetry breakdown calculated live from your prompt requests and credit ledger.
           </p>
@@ -193,7 +193,7 @@ export const AnalyticsView: React.FC = () => {
         <StaggerItem>
           <div className="studio-card p-4">
             <span className="text-[11px] font-semibold text-slate-400 block mb-1 dark:text-slate-500">Total Requests</span>
-            <span className="text-2xl font-bold text-[#172554] tabular-nums dark:text-white">{analyticsData.totalRequests.toLocaleString()}</span>
+            <span className="text-2xl font-bold text-[#0F172A] tabular-nums dark:text-white">{analyticsData.totalRequests.toLocaleString()}</span>
             <span className="text-[10px] text-emerald-600 block mt-1 font-medium dark:text-emerald-400">Live Telemetry Count</span>
           </div>
         </StaggerItem>
@@ -201,7 +201,7 @@ export const AnalyticsView: React.FC = () => {
         <StaggerItem>
           <div className="studio-card p-4">
             <span className="text-[11px] font-semibold text-slate-400 block mb-1 dark:text-slate-500">Total Tokens Processed</span>
-            <span className="text-2xl font-bold text-[#172554] tabular-nums dark:text-white">{analyticsData.totalTokens.toLocaleString()}</span>
+            <span className="text-2xl font-bold text-[#0F172A] tabular-nums dark:text-white">{analyticsData.totalTokens.toLocaleString()}</span>
             <span className="text-[10px] text-slate-400 block mt-1 dark:text-slate-500">Prompt + Completion</span>
           </div>
         </StaggerItem>
@@ -221,7 +221,7 @@ export const AnalyticsView: React.FC = () => {
         <StaggerItem>
           <div className="studio-card p-4">
             <span className="text-[11px] font-semibold text-slate-400 block mb-1 dark:text-slate-500">Estimated Cost Savings (BYOK)</span>
-            <span className="text-2xl font-bold text-indigo-700 tabular-nums dark:text-indigo-400">${analyticsData.estByokSavings}</span>
+            <span className="text-2xl font-bold text-blue-700 tabular-nums dark:text-blue-400">${analyticsData.estByokSavings}</span>
             <span className="text-[10px] text-emerald-600 block mt-1 font-medium dark:text-emerald-400">Direct Provider Routing</span>
           </div>
         </StaggerItem>
@@ -231,10 +231,10 @@ export const AnalyticsView: React.FC = () => {
       <div className="studio-card p-5">
         <div className="flex items-center justify-between mb-6">
           <div>
-            <h3 className="text-sm font-bold text-[#172554] dark:text-white">Daily Credit Consumption</h3>
+            <h3 className="text-sm font-bold text-[#0F172A] dark:text-white">Daily Credit Consumption</h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">Actual credits debited for inference and sandbox runtimes</p>
           </div>
-          <span className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">Last 7 Days</span>
+          <span className="text-xs font-semibold text-blue-600 dark:text-blue-400">Last 7 Days</span>
         </div>
 
         <div className="h-48 flex items-end gap-3 sm:gap-6 pt-6 px-2 border-b border-slate-100 dark:border-slate-800">
@@ -250,7 +250,7 @@ export const AnalyticsView: React.FC = () => {
                     initial={{ height: 0 }}
                     animate={{ height: `${heightPercent}%` }}
                     transition={{ duration: 0.6, delay: i * 0.05, ease: [0.22, 1, 0.36, 1] }}
-                    className={`w-full ${d.credits > 0 ? 'bg-gradient-to-t from-indigo-600 to-indigo-400 group-hover:from-indigo-500 group-hover:to-indigo-300' : 'bg-slate-200 dark:bg-slate-700'} rounded-t-xl`}
+                    className={`w-full ${d.credits > 0 ? 'bg-gradient-to-t from-blue-600 to-blue-400 group-hover:from-blue-500 group-hover:to-blue-300' : 'bg-slate-200 dark:bg-slate-700'} rounded-t-xl`}
                   />
                 </div>
                 <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">{d.day}</span>
@@ -264,7 +264,7 @@ export const AnalyticsView: React.FC = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Model Distribution */}
         <div className="studio-card p-5 space-y-3">
-          <h3 className="text-sm font-bold text-[#172554] dark:text-white">Volume by Model</h3>
+          <h3 className="text-sm font-bold text-[#0F172A] dark:text-white">Volume by Model</h3>
           <div className="space-y-2.5 text-xs">
             {analyticsData.displayModels.length === 0 ? (
               <p className="text-xs text-slate-400 py-4 dark:text-slate-500">No model request activity recorded yet for this period.</p>
@@ -294,7 +294,7 @@ export const AnalyticsView: React.FC = () => {
 
         {/* Mode Comparison: BYOK vs Platform Credits */}
         <div className="studio-card p-5 space-y-3">
-          <h3 className="text-sm font-bold text-[#172554] dark:text-white">Execution Mode Breakdown</h3>
+          <h3 className="text-sm font-bold text-[#0F172A] dark:text-white">Execution Mode Breakdown</h3>
           <div className="space-y-3 text-xs">
             <div className="rounded-xl bg-blue-50/80 p-3.5 border border-blue-100 flex items-center justify-between dark:bg-blue-500/10 dark:border-blue-500/20">
               <div>
@@ -306,14 +306,14 @@ export const AnalyticsView: React.FC = () => {
               <ShieldCheck className="h-5 w-5 text-blue-600 dark:text-blue-400" />
             </div>
 
-            <div className="rounded-xl bg-purple-50/80 p-3.5 border border-purple-100 flex items-center justify-between dark:bg-purple-500/10 dark:border-purple-500/20">
+            <div className="rounded-xl bg-rose-50/80 p-3.5 border border-rose-100 flex items-center justify-between dark:bg-rose-500/10 dark:border-rose-500/20">
               <div>
-                <span className="font-bold text-purple-950 block dark:text-purple-200">Platform Credits (Local/Managed)</span>
-                <span className="text-purple-700 text-[11px] dark:text-purple-300">
+                <span className="font-bold text-rose-950 block dark:text-rose-200">Platform Credits (Local/Managed)</span>
+                <span className="text-rose-700 text-[11px] dark:text-rose-300">
                   {analyticsData.platformRequests} requests ({analyticsData.platformPercent}%) • {analyticsData.creditsBurned} credits consumed
                 </span>
               </div>
-              <Cpu className="h-5 w-5 text-purple-600 dark:text-purple-400" />
+              <Cpu className="h-5 w-5 text-rose-600 dark:text-rose-400" />
             </div>
           </div>
         </div>

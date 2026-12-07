@@ -24,7 +24,9 @@ import {
   Trash2,
   BarChart3,
   Check,
-  Database
+  Database,
+  Network,
+  RefreshCw
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -72,7 +74,7 @@ const DocumentInteractiveChart: React.FC<DocChartProps> = ({ chartDef }) => {
     Object.keys(firstObj).find((k) => typeof firstObj[k] === 'string') ||
     Object.keys(firstObj)[0];
 
-  const COLORS = ['#4f46e5', '#06b6d4', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6'];
+  const COLORS = ['#2563EB', '#06b6d4', '#10b981', '#f59e0b', '#ec4899', '#F43F5E'];
   const title = chartDef.title || 'Extracted Document Data';
 
   const handleCopyData = () => {
@@ -82,11 +84,11 @@ const DocumentInteractiveChart: React.FC<DocChartProps> = ({ chartDef }) => {
   };
 
   return (
-    <div className="my-2 rounded-2xl border border-indigo-200/90 bg-white p-4 shadow-xs space-y-3">
+    <div className="my-2 rounded-2xl border border-blue-200/90 bg-white p-4 shadow-xs space-y-3">
       {/* Header Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
         <div className="flex items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
             <BarChart3 className="h-4 w-4" />
           </div>
           <div>
@@ -106,7 +108,7 @@ const DocumentInteractiveChart: React.FC<DocChartProps> = ({ chartDef }) => {
               onClick={() => setChartType(t)}
               className={`px-2 py-0.5 rounded-md font-medium capitalize transition-all ${
                 chartType === t
-                  ? 'bg-white text-indigo-700 shadow-2xs font-semibold'
+                  ? 'bg-white text-blue-700 shadow-2xs font-semibold'
                   : 'text-slate-500 hover:text-slate-800'
               }`}
             >
@@ -117,7 +119,7 @@ const DocumentInteractiveChart: React.FC<DocChartProps> = ({ chartDef }) => {
             type="button"
             onClick={() => setShowJson(!showJson)}
             className={`px-1.5 py-0.5 rounded-md font-medium transition-all ${
-              showJson ? 'bg-indigo-600 text-white' : 'text-slate-500 hover:text-slate-800'
+              showJson ? 'bg-blue-600 text-white' : 'text-slate-500 hover:text-slate-800'
             }`}
             title="Inspect Data JSON"
           >
@@ -202,6 +204,9 @@ interface IndexedDoc {
   hasChartData?: boolean;
   status: string;
   vectorStore?: string;
+  storageMode?: 'vector' | 'knowledge_base' | 'both' | string;
+  qaCount?: number;
+  entityCount?: number;
   sourceUrl?: string;
   summary: string;
   content?: string;
@@ -234,6 +239,11 @@ interface QueryValidation {
   sourceExcerpts: SourceExcerpt[];
   chunksAnalyzed: number;
   latencyMs: number;
+  servedFromKb?: boolean;
+  kbMatchScore?: number;
+  kbMatchType?: string;
+  matchedQuestion?: string;
+  storageMode?: string;
 }
 
 interface HitlDocOption {
@@ -269,6 +279,7 @@ export const DocumentAnalysisView: React.FC = () => {
     faissEnabled?: boolean;
     wikiSyncConnected: boolean;
     wikiProvider: string;
+    knowledgeBaseEnabled?: boolean;
   }>({
     vectorDbConnected: false,
     vectorDbProvider: 'faiss',
@@ -276,7 +287,16 @@ export const DocumentAnalysisView: React.FC = () => {
     faissEnabled: true,
     wikiSyncConnected: false,
     wikiProvider: 'notion',
+    knowledgeBaseEnabled: false,
   });
+  const kbEnabled =
+    plugins.some((p) => p.id === 'plug_knowledge_graph' && p.isEnabled) || Boolean(ragStatus.knowledgeBaseEnabled);
+  const [uploadStorageMode, setUploadStorageMode] = useState<'vector' | 'knowledge_base' | 'both'>('both');
+  const [savedDocQaKeys, setSavedDocQaKeys] = useState<Record<string, boolean>>({});
+  const [savingDocQaKey, setSavingDocQaKey] = useState<string | null>(null);
+  const [showDocGraphModal, setShowDocGraphModal] = useState(false);
+  const [docGraphData, setDocGraphData] = useState<any | null>(null);
+  const [isLoadingDocGraph, setIsLoadingDocGraph] = useState(false);
   const [isSyncingWiki, setIsSyncingWiki] = useState(false);
   const [pendingHitl, setPendingHitl] = useState<PendingDocHitl | null>(null);
   const [hitlCustomText, setHitlCustomText] = useState('');
@@ -430,9 +450,9 @@ export const DocumentAnalysisView: React.FC = () => {
       return <FileCode className="h-5 w-5 text-amber-600" />;
     }
     if (ext === 'pdf') {
-      return <FileCheck className="h-5 w-5 text-violet-600" />;
+      return <FileCheck className="h-5 w-5 text-rose-600" />;
     }
-    return <FileText className="h-5 w-5 text-indigo-600" />;
+    return <FileText className="h-5 w-5 text-blue-600" />;
   };
 
   // Upload processor
@@ -451,8 +471,15 @@ export const DocumentAnalysisView: React.FC = () => {
       const apiBase = getApiBase();
       const formData = new FormData();
       formData.append('file', file);
+      formData.append('storageMode', kbEnabled ? uploadStorageMode : 'vector');
 
-      setUploadProgress(`Chunking & Vectorizing ${file.name}...`);
+      setUploadProgress(
+        kbEnabled && uploadStorageMode === 'knowledge_base'
+          ? `Building Knowledge Graph for ${file.name}...`
+          : kbEnabled && uploadStorageMode === 'both'
+          ? `Chunking, Vectorizing & Graphing ${file.name}...`
+          : `Chunking & Vectorizing ${file.name}...`
+      );
 
       const token = localStorage.getItem('aura_token') || localStorage.getItem('auraai_token');
       const res = await fetch(`${apiBase}/api/v1/documents/upload`, {
@@ -547,7 +574,8 @@ export const DocumentAnalysisView: React.FC = () => {
   const handleQueryDocument = async (
     questionToAsk?: string,
     hitlChoice?: string,
-    customClarification?: string
+    customClarification?: string,
+    forceFresh = false
   ) => {
     const question = (questionToAsk || queryInput).trim();
     if (!question) {
@@ -587,6 +615,7 @@ export const DocumentAnalysisView: React.FC = () => {
           documentContent: activeDoc.content || activeDoc.previewSnippet,
           hitlChoice: hitlChoice || null,
           hitlCustomText: customClarification || null,
+          forceFresh,
         }),
       });
 
@@ -623,7 +652,11 @@ export const DocumentAnalysisView: React.FC = () => {
 
       setQaHistory((prev) => [newQA, ...prev]);
       setQueryInput('');
-      addToast(`Answer verified: ${data.validation.groundingScore}% grounded in ${activeDoc.name}!`, 'success');
+      if (data.validation?.servedFromKb) {
+        addToast(`Served directly from "${activeDoc.name}" Knowledge Base (0 LLM tokens)!`, 'success');
+      } else {
+        addToast(`Answer verified: ${data.validation.groundingScore}% grounded in ${activeDoc.name}!`, 'success');
+      }
     } catch (err: any) {
       console.warn('Backend query endpoint error, using intelligent client grounding:', err);
       // Client-side grounded synthesizer fallback
@@ -661,6 +694,12 @@ export const DocumentAnalysisView: React.FC = () => {
     } finally {
       setIsQuerying(false);
     }
+  };
+
+  const safeExternalHref = (url?: string): string | undefined => {
+    if (!url) return undefined;
+    const trimmed = url.trim();
+    return /^https?:\/\//i.test(trimmed) ? trimmed : undefined;
   };
 
   const cleanDocMarkdown = (raw: string) => {
@@ -705,7 +744,7 @@ export const DocumentAnalysisView: React.FC = () => {
         {chartDef && <DocumentInteractiveChart chartDef={chartDef} />}
         {formattedText && (
           <div className="rounded-xl bg-slate-50/90 p-4 border border-slate-200/80 text-xs text-slate-800 leading-relaxed font-sans dark:bg-slate-800/60 dark:border-slate-700 dark:text-slate-100">
-            <div className="flex items-center gap-1.5 mb-2.5 text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+            <div className="flex items-center gap-1.5 mb-2.5 text-[10px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
               <Sparkles className="h-3 w-3" />
               <span>AI Answer</span>
             </div>
@@ -713,12 +752,12 @@ export const DocumentAnalysisView: React.FC = () => {
               remarkPlugins={[remarkGfm]}
               components={{
                 h2: ({ children }) => (
-                  <h2 className="text-sm font-bold text-[#172554] mt-4 mb-2 pb-1 border-b border-slate-200/80 first:mt-0 dark:text-white dark:border-slate-700">
+                  <h2 className="text-sm font-bold text-[#0F172A] mt-4 mb-2 pb-1 border-b border-slate-200/80 first:mt-0 dark:text-white dark:border-slate-700">
                     {children}
                   </h2>
                 ),
                 h3: ({ children }) => (
-                  <h3 className="text-[13px] font-bold text-[#172554] mt-3.5 mb-1.5 first:mt-0 dark:text-indigo-200">
+                  <h3 className="text-[13px] font-bold text-[#0F172A] mt-3.5 mb-1.5 first:mt-0 dark:text-blue-200">
                     {children}
                   </h3>
                 ),
@@ -748,20 +787,24 @@ export const DocumentAnalysisView: React.FC = () => {
                 ),
                 hr: () => <hr className="my-3 border-slate-200 dark:border-slate-700/80" />,
                 blockquote: ({ children }) => (
-                  <blockquote className="border-l-2 border-indigo-400 pl-3 my-2 text-slate-600 italic dark:text-slate-300">
+                  <blockquote className="border-l-2 border-blue-400 pl-3 my-2 text-slate-600 italic dark:text-slate-300">
                     {children}
                   </blockquote>
                 ),
-                a: ({ children, href }) => (
-                  <a
-                    href={href}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-indigo-600 hover:underline dark:text-indigo-400"
-                  >
-                    {children}
-                  </a>
-                ),
+                a: ({ children, href }) => {
+                  const safeUrl = safeExternalHref(href);
+                  if (!safeUrl) return <span className="text-slate-700 dark:text-slate-200">{children}</span>;
+                  return (
+                    <a
+                      href={safeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-blue-600 hover:underline dark:text-blue-400"
+                    >
+                      {children}
+                    </a>
+                  );
+                },
                 table: ({ children }) => (
                   <div className="overflow-x-auto my-3 rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900/60">
                     <table className="w-full text-[11px] text-left text-slate-700 dark:text-slate-200">
@@ -770,7 +813,7 @@ export const DocumentAnalysisView: React.FC = () => {
                   </div>
                 ),
                 thead: ({ children }) => (
-                  <thead className="bg-indigo-50/70 text-[10px] font-bold uppercase tracking-wider text-slate-700 border-b border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700">
+                  <thead className="bg-blue-50/70 text-[10px] font-bold uppercase tracking-wider text-slate-700 border-b border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700">
                     {children}
                   </thead>
                 ),
@@ -785,7 +828,7 @@ export const DocumentAnalysisView: React.FC = () => {
                   const rawCode = String(children);
                   if (!hasLang && !rawCode.includes('\n')) {
                     return (
-                      <code className="bg-slate-200/70 px-1.5 py-0.5 rounded text-indigo-700 font-mono text-[11px] dark:bg-slate-900 dark:text-indigo-300">
+                      <code className="bg-slate-200/70 px-1.5 py-0.5 rounded text-blue-700 font-mono text-[11px] dark:bg-slate-900 dark:text-blue-300">
                         {children}
                       </code>
                     );
@@ -804,6 +847,58 @@ export const DocumentAnalysisView: React.FC = () => {
         )}
       </div>
     );
+  };
+
+  const handleSaveDocQaToKb = async (qaItem: QAResult) => {
+    if (!activeDoc) return;
+    const qaKey = `${activeDoc.name}::${qaItem.question}`;
+    setSavingDocQaKey(qaKey);
+    try {
+      const token = localStorage.getItem('aura_token') || localStorage.getItem('auraai_token');
+      const res = await fetch(`${getApiBase()}/api/v1/knowledge-base/save`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          scope: 'doc',
+          docName: activeDoc.name,
+          question: qaItem.question,
+          answer: qaItem.answer,
+          queryIntent: qaItem.validation?.queryIntent || 'factual',
+          hitlChoice: qaItem.validation?.hitlApplied || '',
+          validation: qaItem.validation,
+        }),
+      });
+      if (!res.ok) throw new Error('Failed to save Q&A to document Knowledge Base');
+      setSavedDocQaKeys((prev) => ({ ...prev, [qaKey]: true }));
+      addToast(`Saved Q&A to "${activeDoc.name}" Knowledge Base for instant 0-token reuse!`, 'success');
+    } catch {
+      addToast('Unable to save Q&A to Document Knowledge Base.', 'error');
+    } finally {
+      setSavingDocQaKey(null);
+    }
+  };
+
+  const handleOpenDocGraph = async () => {
+    if (!activeDoc) return;
+    setShowDocGraphModal(true);
+    setIsLoadingDocGraph(true);
+    try {
+      const token = localStorage.getItem('aura_token') || localStorage.getItem('auraai_token');
+      const params = new URLSearchParams({ scope: 'doc', documentName: activeDoc.name });
+      const res = await fetch(`${getApiBase()}/api/v1/knowledge-base/graph?${params.toString()}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (res.ok) {
+        setDocGraphData(await res.json());
+      }
+    } catch {
+      setDocGraphData(null);
+    } finally {
+      setIsLoadingDocGraph(false);
+    }
   };
 
   const handleOpenInFullChat = (question: string, answer?: string) => {
@@ -838,7 +933,7 @@ export const DocumentAnalysisView: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto bg-[#F8FAFF] p-4 sm:p-6 lg:p-8 dark:bg-[#0B1120]">
+    <div className="flex-1 overflow-y-auto bg-[#F8FAFC] p-4 sm:p-6 lg:p-8 dark:bg-[#090E1A]">
       <div className="mx-auto max-w-6xl space-y-6">
       {/* Hidden File Input */}
       <input
@@ -851,13 +946,13 @@ export const DocumentAnalysisView: React.FC = () => {
 
       {/* Header */}
       <div>
-        <div className="flex items-center gap-2 text-indigo-600 font-semibold text-xs mb-1 dark:text-indigo-400">
+        <div className="flex items-center gap-2 text-blue-600 font-semibold text-xs mb-1 dark:text-blue-400">
           <FileText className="h-4 w-4" />
           <span>Document Retrieval (RAG)</span>
         </div>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-[#172554] dark:text-white">Document & File Analysis</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-[#0F172A] dark:text-white">Document & File Analysis</h1>
             <p className="text-xs text-slate-500 mt-0.5 dark:text-slate-400">
               Upload PDFs, spreadsheets, and technical docs for semantic chunking, verified Q&A, and ground truth validation.
             </p>
@@ -888,7 +983,7 @@ export const DocumentAnalysisView: React.FC = () => {
               className="studio-btn-secondary shrink-0"
               title="Sync Notion or Confluence workspace pages"
             >
-              {isSyncingWiki ? <Loader2 className="h-4 w-4 animate-spin" /> : <BookOpen className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />}
+              {isSyncingWiki ? <Loader2 className="h-4 w-4 animate-spin" /> : <BookOpen className="h-4 w-4 text-blue-600 dark:text-blue-400" />}
               <span>{ragStatus.wikiSyncConnected ? `Sync ${ragStatus.wikiProvider}` : 'Import Notion / Wiki'}</span>
             </button>
 
@@ -912,21 +1007,21 @@ export const DocumentAnalysisView: React.FC = () => {
         onDrop={handleDrop}
         className={`rounded-3xl border-2 border-dashed p-8 text-center transition-all cursor-pointer group relative ${
           isDragging
-            ? 'border-indigo-600 bg-indigo-50/70 scale-[1.01] ring-4 ring-indigo-500/20 dark:bg-indigo-500/15'
+            ? 'border-blue-600 bg-blue-50/70 scale-[1.01] ring-4 ring-blue-500/20 dark:bg-blue-500/15'
             : isUploading
-            ? 'border-indigo-300 bg-indigo-50/30 dark:bg-indigo-500/10'
-            : 'border-indigo-200 bg-white hover:border-indigo-400 hover:bg-indigo-50/20 dark:border-slate-700 dark:bg-slate-900/90 dark:hover:border-indigo-500/50 dark:hover:bg-slate-900'
+            ? 'border-blue-300 bg-blue-50/30 dark:bg-blue-500/10'
+            : 'border-blue-200 bg-white hover:border-blue-400 hover:bg-blue-50/20 dark:border-slate-700 dark:bg-slate-900/90 dark:hover:border-blue-500/50 dark:hover:bg-slate-900'
         }`}
       >
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 group-hover:scale-105 transition-transform mb-3 dark:bg-indigo-500/15 dark:text-indigo-400">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 group-hover:scale-105 transition-transform mb-3 dark:bg-blue-500/15 dark:text-blue-400">
           {isUploading ? (
-            <Loader2 className="h-6 w-6 animate-spin text-indigo-600 dark:text-indigo-400" />
+            <Loader2 className="h-6 w-6 animate-spin text-blue-600 dark:text-blue-400" />
           ) : (
             <UploadCloud className="h-6 w-6" />
           )}
         </div>
 
-        <h3 className="text-sm font-bold text-[#172554] mb-1 dark:text-white">
+        <h3 className="text-sm font-bold text-[#0F172A] mb-1 dark:text-white">
           {isUploading ? 'Indexing Document...' : isDragging ? 'Drop Document Here' : 'Upload Documents for AI Analysis'}
         </h3>
         <p className="text-xs text-slate-500 max-w-sm mx-auto mb-3 dark:text-slate-400">
@@ -940,9 +1035,48 @@ export const DocumentAnalysisView: React.FC = () => {
             Max 25MB • PDF, DOCX, CSV, TXT, Markdown, JSON
           </span>
           <span className="inline-block rounded-md bg-emerald-50 text-emerald-700 px-2 py-0.5 text-[10px] font-semibold dark:bg-emerald-500/15 dark:text-emerald-300">
-            Auto-Chunking & Verification
+            Auto-Chunking &amp; Verification
           </span>
         </div>
+
+        {kbEnabled && (
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 max-w-2xl mx-auto text-left"
+          >
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-[11px] font-bold text-blue-700 flex items-center gap-1.5 dark:text-blue-300">
+                <Network className="h-3.5 w-3.5" />
+                <span>Knowledge Base Storage Mode on Upload</span>
+              </span>
+              <span className="text-[10px] text-slate-400">Saved per document</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              {[
+                { id: 'vector' as const, title: 'Vector DB Only', desc: 'Standard RAG chunks, no KB graph' },
+                { id: 'knowledge_base' as const, title: 'Knowledge Base Only', desc: 'Graph-native traversal, 0 Vector DB' },
+                { id: 'both' as const, title: 'Both (Recommended)', desc: 'Vector + Graph Boost + 0-Token KB hits' },
+              ].map((opt) => {
+                const selected = uploadStorageMode === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setUploadStorageMode(opt.id)}
+                    className={`rounded-xl border p-2.5 text-left transition-all cursor-pointer ${
+                      selected
+                        ? 'border-blue-500 bg-blue-50/80 ring-2 ring-blue-500/20 dark:bg-blue-500/15 dark:border-blue-400'
+                        : 'border-slate-200 bg-slate-50/60 hover:border-blue-300 dark:border-slate-700 dark:bg-slate-800/40'
+                    }`}
+                  >
+                    <div className="text-[11px] font-bold text-[#0F172A] dark:text-white">{opt.title}</div>
+                    <div className="text-[10px] text-slate-500 mt-0.5 dark:text-slate-400">{opt.desc}</div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Ready Documents List */}
@@ -963,7 +1097,7 @@ export const DocumentAnalysisView: React.FC = () => {
                 onClick={() => setSelectedDocName(doc.name)}
                 className={`studio-card studio-card-hover p-5 cursor-pointer relative group ${
                   isSelected
-                    ? 'border-indigo-500 ring-2 ring-indigo-500/20 dark:border-indigo-400'
+                    ? 'border-blue-500 ring-2 ring-blue-500/20 dark:border-blue-400'
                     : ''
                 }`}
               >
@@ -973,13 +1107,22 @@ export const DocumentAnalysisView: React.FC = () => {
                       {getFileIcon(doc.name)}
                     </div>
                     <div>
-                      <h4 className="text-xs font-bold text-[#172554] break-all dark:text-white">{doc.name}</h4>
+                      <h4 className="text-xs font-bold text-[#0F172A] break-all dark:text-white">{doc.name}</h4>
                       <span className="text-[10px] text-slate-400 dark:text-slate-500">
                         {doc.size} • {doc.pages} page{doc.pages > 1 ? 's' : ''}{doc.chunksCount ? ` • ${doc.chunksCount} chunks` : ''}
                       </span>
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
+                    {kbEnabled && doc.storageMode && (
+                      <span className="rounded-md bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700 border border-blue-200/70 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/30">
+                        {doc.storageMode === 'knowledge_base'
+                          ? 'Graph KB'
+                          : doc.storageMode === 'both'
+                          ? 'Vector + KB'
+                          : 'Vector'}
+                      </span>
+                    )}
                     <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 border border-emerald-200/60 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30">
                       {doc.status}
                     </span>
@@ -997,7 +1140,7 @@ export const DocumentAnalysisView: React.FC = () => {
                 <p className="text-xs text-slate-500 mb-3 leading-relaxed line-clamp-2 dark:text-slate-400">{doc.summary}</p>
 
                 <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs dark:border-slate-800">
-                  <div className="flex items-center gap-1 font-semibold text-indigo-600 dark:text-indigo-400">
+                  <div className="flex items-center gap-1 font-semibold text-blue-600 dark:text-blue-400">
                     <span>{isSelected ? 'Currently Selected' : 'Select for Q&A'}</span>
                     <ArrowRight className="h-3 w-3" />
                   </div>
@@ -1009,7 +1152,7 @@ export const DocumentAnalysisView: React.FC = () => {
                         setSelectedDocName(doc.name);
                         setShowContentModal(true);
                       }}
-                      className="text-[11px] text-slate-500 hover:text-indigo-600 flex items-center gap-1 dark:text-slate-400 dark:hover:text-indigo-300"
+                      className="text-[11px] text-slate-500 hover:text-blue-600 flex items-center gap-1 dark:text-slate-400 dark:hover:text-blue-300"
                     >
                       <Eye className="h-3 w-3" />
                       <span>Inspect Chunks</span>
@@ -1027,14 +1170,26 @@ export const DocumentAnalysisView: React.FC = () => {
         <div className="studio-card p-5 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
             <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-              <h3 className="text-xs font-bold text-[#172554] dark:text-white">
-                Ask Questions about: <span className="text-indigo-600 font-mono dark:text-indigo-400">{activeDoc.name}</span>
+              <Sparkles className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+              <h3 className="text-xs font-bold text-[#0F172A] dark:text-white">
+                Ask Questions about: <span className="text-blue-600 font-mono dark:text-blue-400">{activeDoc.name}</span>
               </h3>
             </div>
-            <span className="text-[11px] font-medium text-emerald-600 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-md self-start sm:self-auto dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30">
-              Ground Truth Verification Enabled
-            </span>
+            <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+              {kbEnabled && (
+                <button
+                  type="button"
+                  onClick={handleOpenDocGraph}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700 hover:bg-blue-100 cursor-pointer dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-blue-300"
+                >
+                  <Network className="h-3.5 w-3.5" />
+                  <span>View Document Graph</span>
+                </button>
+              )}
+              <span className="text-[11px] font-medium text-emerald-600 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-md dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30">
+                Ground Truth Verification Enabled
+              </span>
+            </div>
           </div>
 
           <div className="flex gap-2">
@@ -1077,7 +1232,7 @@ export const DocumentAnalysisView: React.FC = () => {
                   setQueryInput(chartPrompt);
                   handleQueryDocument(chartPrompt);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs transition-colors border bg-indigo-50/90 border-indigo-200 text-indigo-700 font-semibold hover:bg-indigo-100 dark:bg-indigo-500/15 dark:border-indigo-500/30 dark:text-indigo-300"
+                className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs transition-colors border bg-blue-50/90 border-blue-200 text-blue-700 font-semibold hover:bg-blue-100 dark:bg-blue-500/15 dark:border-blue-500/30 dark:text-blue-300"
               >
                 <BarChart3 className="h-3.5 w-3.5" />
                 <span>Generate Chart (\chart)</span>
@@ -1093,7 +1248,7 @@ export const DocumentAnalysisView: React.FC = () => {
           className={`studio-card p-5 space-y-4 border-2 ${
             pendingHitl.hitlType === 'sensitive'
               ? 'border-amber-300 bg-amber-50/40 dark:border-amber-500/40 dark:bg-amber-500/10'
-              : 'border-indigo-300 bg-indigo-50/40 dark:border-indigo-500/40 dark:bg-indigo-500/10'
+              : 'border-blue-300 bg-blue-50/40 dark:border-blue-500/40 dark:bg-blue-500/10'
           }`}
         >
           <div className="flex items-start justify-between gap-3">
@@ -1102,7 +1257,7 @@ export const DocumentAnalysisView: React.FC = () => {
                 className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
                   pendingHitl.hitlType === 'sensitive'
                     ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300'
-                    : 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300'
+                    : 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300'
                 }`}
               >
                 {pendingHitl.hitlType === 'sensitive' ? (
@@ -1118,7 +1273,7 @@ export const DocumentAnalysisView: React.FC = () => {
                     : 'Human-in-the-Loop • Query Clarification'}
                   {pendingHitl.vectorStoreUsed ? ` • ${pendingHitl.vectorStoreUsed}` : ''}
                 </span>
-                <h4 className="text-sm font-bold text-[#172554] dark:text-white mt-0.5">
+                <h4 className="text-sm font-bold text-[#0F172A] dark:text-white mt-0.5">
                   {pendingHitl.prompt}
                 </h4>
               </div>
@@ -1146,10 +1301,10 @@ export const DocumentAnalysisView: React.FC = () => {
                     hitlCustomText.trim() || undefined
                   )
                 }
-                className="text-left rounded-2xl border border-slate-200 bg-white p-3.5 hover:border-indigo-500 hover:bg-indigo-50/40 transition-all dark:border-slate-700 dark:bg-slate-900 dark:hover:border-indigo-400"
+                className="text-left rounded-2xl border border-slate-200 bg-white p-3.5 hover:border-blue-500 hover:bg-blue-50/40 transition-all dark:border-slate-700 dark:bg-slate-900 dark:hover:border-blue-400"
               >
                 <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className="text-xs font-bold text-[#172554] dark:text-white">
+                  <span className="text-xs font-bold text-[#0F172A] dark:text-white">
                     {opt.label}
                   </span>
                   {opt.recommended && (
@@ -1218,17 +1373,63 @@ export const DocumentAnalysisView: React.FC = () => {
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-2">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold dark:bg-indigo-500/20 dark:text-indigo-300">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-blue-50 text-blue-700 text-xs font-bold dark:bg-blue-500/20 dark:text-blue-300">
                       Q
                     </span>
-                    <h4 className="text-xs font-bold text-[#172554] dark:text-white">{item.question}</h4>
+                    <h4 className="text-xs font-bold text-[#0F172A] dark:text-white">{item.question}</h4>
                   </div>
                   <div className="flex items-center gap-1">
+                    {kbEnabled && activeDoc && (() => {
+                      const qaKey = `${activeDoc.name}::${item.question}`;
+                      const isSaved = Boolean(savedDocQaKeys[qaKey] || item.validation?.servedFromKb);
+                      const isSaving = savingDocQaKey === qaKey;
+                      return (
+                        <button
+                          type="button"
+                          disabled={isSaving}
+                          onClick={() => handleSaveDocQaToKb(item)}
+                          title={`Save Q&A to "${activeDoc.name}" Knowledge Base`}
+                          className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold border transition-colors cursor-pointer ${
+                            isSaved
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30'
+                              : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30'
+                          }`}
+                        >
+                          {isSaving ? (
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                          ) : isSaved ? (
+                            <Check className="h-3 w-3" />
+                          ) : (
+                            <Network className="h-3 w-3" />
+                          )}
+                          <span>{isSaved ? 'Saved in PDF KB' : 'Save to KB'}</span>
+                        </button>
+                      );
+                    })()}
+                    {item.validation?.servedFromKb && (
+                      <button
+                        type="button"
+                        disabled={isQuerying}
+                        onClick={() =>
+                          handleQueryDocument(
+                            item.question,
+                            item.validation?.hitlApplied || undefined,
+                            undefined,
+                            true
+                          )
+                        }
+                        title="Bypass Knowledge Base cache and run a fresh retrieval query"
+                        className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold border border-slate-200 bg-white text-slate-600 hover:text-blue-600 cursor-pointer dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                      >
+                        <RefreshCw className="h-3 w-3" />
+                        <span>Re-ask Fresh</span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => handleCopy(item.answer)}
                       title="Copy Answer"
-                      className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-slate-50 rounded-lg transition-colors dark:hover:bg-slate-800 dark:hover:text-indigo-400"
+                      className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-slate-50 rounded-lg transition-colors dark:hover:bg-slate-800 dark:hover:text-blue-400"
                     >
                       <Copy className="h-3.5 w-3.5" />
                     </button>
@@ -1236,7 +1437,7 @@ export const DocumentAnalysisView: React.FC = () => {
                       type="button"
                       onClick={() => handleOpenInFullChat(item.question, item.answer)}
                       title="Open in Full Chat"
-                      className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-slate-50 rounded-lg transition-colors dark:hover:bg-slate-800 dark:hover:text-indigo-400"
+                      className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-slate-50 rounded-lg transition-colors dark:hover:bg-slate-800 dark:hover:text-blue-400"
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
                     </button>
@@ -1321,7 +1522,7 @@ export const DocumentAnalysisView: React.FC = () => {
                           </span>
                         ))}
                         {item.validation.vectorStoreUsed && (
-                          <span className="bg-indigo-50 border border-indigo-200 text-indigo-700 font-semibold px-2 py-0.5 rounded-md text-[10px] dark:bg-indigo-500/15 dark:border-indigo-500/30 dark:text-indigo-300">
+                          <span className="bg-blue-50 border border-blue-200 text-blue-700 font-semibold px-2 py-0.5 rounded-md text-[10px] dark:bg-blue-500/15 dark:border-blue-500/30 dark:text-blue-300">
                             {item.validation.vectorStoreUsed}
                           </span>
                         )}
@@ -1341,8 +1542,13 @@ export const DocumentAnalysisView: React.FC = () => {
                             Analytical Evaluation
                           </span>
                         )}
+                        {item.validation.servedFromKb && (
+                          <span className="bg-emerald-100 border border-emerald-300 text-emerald-800 font-semibold px-2 py-0.5 rounded-md text-[10px] dark:bg-emerald-500/20 dark:border-emerald-500/40 dark:text-emerald-200">
+                            Served from Document KB (0 Tokens)
+                          </span>
+                        )}
                         {item.validation.correctiveRetryApplied && (
-                          <span className="bg-violet-50 border border-violet-200 text-violet-700 font-semibold px-2 py-0.5 rounded-md text-[10px] dark:bg-violet-500/15 dark:border-violet-500/30 dark:text-violet-300">
+                          <span className="bg-rose-50 border border-rose-200 text-rose-700 font-semibold px-2 py-0.5 rounded-md text-[10px] dark:bg-rose-500/15 dark:border-rose-500/30 dark:text-rose-300">
                             Self-Verified Retry
                           </span>
                         )}
@@ -1356,12 +1562,12 @@ export const DocumentAnalysisView: React.FC = () => {
                             HITL: {item.validation.hitlApplied}
                           </span>
                         )}
-                        {item.validation.sourceUrl && (
+                        {safeExternalHref(item.validation.sourceUrl) && (
                           <a
-                            href={item.validation.sourceUrl}
+                            href={safeExternalHref(item.validation.sourceUrl)}
                             target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 bg-white border border-slate-200 text-indigo-600 font-semibold px-2 py-0.5 rounded-md text-[10px] hover:underline dark:bg-slate-900 dark:border-slate-700 dark:text-indigo-400"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 bg-white border border-slate-200 text-blue-600 font-semibold px-2 py-0.5 rounded-md text-[10px] hover:underline dark:bg-slate-900 dark:border-slate-700 dark:text-blue-400"
                           >
                             <ExternalLink className="h-2.5 w-2.5" />
                             Source Page
@@ -1422,8 +1628,8 @@ export const DocumentAnalysisView: React.FC = () => {
           <div className="studio-card w-full max-w-2xl p-5 shadow-2xl space-y-4 max-h-[85vh] flex flex-col">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-2">
-                <FileText className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-                <h3 className="text-xs font-bold text-[#172554] dark:text-white">
+                <FileText className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                <h3 className="text-xs font-bold text-[#0F172A] dark:text-white">
                   Extracted Document Content: {activeDoc.name}
                 </h3>
               </div>
@@ -1444,6 +1650,114 @@ export const DocumentAnalysisView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowContentModal(false)}
+                className="studio-btn-secondary"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Isolated Per-Document Knowledge Graph Modal */}
+      {showDocGraphModal && activeDoc && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 dark:bg-black/70">
+          <div className="studio-card w-full max-w-3xl p-5 shadow-2xl space-y-4 max-h-[85vh] flex flex-col">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+              <div className="flex items-center gap-2">
+                <Network className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                <div>
+                  <h3 className="text-xs font-bold text-[#0F172A] dark:text-white">
+                    Isolated Knowledge Graph: {activeDoc.name}
+                  </h3>
+                  <p className="text-[10px] text-slate-400">
+                    Entities, facts, and saved Q&amp;As strictly for this document only
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowDocGraphModal(false)}
+                className="text-slate-400 hover:text-slate-600 text-sm font-bold dark:hover:text-white"
+              >
+                ✕
+              </button>
+            </div>
+
+            {isLoadingDocGraph ? (
+              <div className="h-64 flex items-center justify-center text-xs text-slate-400 gap-2">
+                <Loader2 className="h-4 w-4 animate-spin" /> Loading document graph...
+              </div>
+            ) : !docGraphData || !Array.isArray(docGraphData.nodes) || docGraphData.nodes.length === 0 ? (
+              <div className="p-6 text-center text-xs text-slate-500 space-y-2">
+                <p>No Knowledge Graph indexed yet for <strong>{activeDoc.name}</strong>.</p>
+                <p>Upload in <strong>Knowledge Base Only</strong> or <strong>Both</strong> mode, or click <strong>Save to KB</strong> on any Q&amp;A answer.</p>
+              </div>
+            ) : (
+              <div className="flex-1 overflow-y-auto space-y-3">
+                <div className="flex flex-wrap gap-2 text-[11px]">
+                  <span className="rounded-md bg-blue-50 px-2 py-1 font-semibold text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
+                    Nodes: {docGraphData.stats?.totalNodes ?? docGraphData.nodes.length}
+                  </span>
+                  <span className="rounded-md bg-emerald-50 px-2 py-1 font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+                    Saved Q&amp;As: {docGraphData.stats?.qaCount ?? 0}
+                  </span>
+                  <span className="rounded-md bg-amber-50 px-2 py-1 font-semibold text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
+                    Entities: {docGraphData.stats?.entityCount ?? 0}
+                  </span>
+                  <span className="rounded-md bg-slate-100 px-2 py-1 font-mono text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                    Mode: {docGraphData.storageMode || 'both'}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {(docGraphData.nodes || [])
+                    .filter((n: any) => n.type === 'entity')
+                    .slice(0, 20)
+                    .map((ent: any) => (
+                      <span
+                        key={ent.id}
+                        className="rounded-lg border border-amber-200 bg-amber-50/70 px-2 py-1 text-[11px] font-medium text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-200"
+                      >
+                        {ent.label}
+                      </span>
+                    ))}
+                </div>
+
+                {Array.isArray(docGraphData.qas) && docGraphData.qas.length > 0 && (
+                  <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                      Saved Q&amp;A Memory ({docGraphData.qas.length})
+                    </div>
+                    {docGraphData.qas.map((qa: any) => (
+                      <div
+                        key={qa.id}
+                        className="rounded-xl border border-slate-200 bg-slate-50/80 p-3 text-xs space-y-1 dark:border-slate-800 dark:bg-slate-900"
+                      >
+                        <div className="font-bold text-[#0F172A] dark:text-white">{qa.question}</div>
+                        <div className="text-slate-600 line-clamp-3 dark:text-slate-300">{qa.answer}</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="flex justify-between items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowDocGraphModal(false);
+                  setCurrentView('knowledge-base');
+                }}
+                className="studio-btn-primary text-xs"
+              >
+                <Network className="h-3.5 w-3.5" />
+                <span>Open Full Neural Explorer</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowDocGraphModal(false)}
                 className="studio-btn-secondary"
               >
                 Close

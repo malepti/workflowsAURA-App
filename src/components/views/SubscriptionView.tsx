@@ -21,15 +21,15 @@ export const SubscriptionView: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto bg-[#F8FAFF] p-4 sm:p-6 lg:p-8 dark:bg-[#0B1120]">
+    <div className="flex-1 overflow-y-auto bg-[#F8FAFC] p-4 sm:p-6 lg:p-8 dark:bg-[#090E1A]">
       <div className="mx-auto max-w-6xl space-y-8">
         {/* Header & Billing Cycle Switch */}
         <div className="text-center max-w-2xl mx-auto space-y-3">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 border border-indigo-200/80 px-3 py-1 text-xs font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:border-indigo-500/30 dark:text-indigo-300">
-            <Zap className="h-3.5 w-3.5 fill-indigo-600 dark:fill-indigo-400" />
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200/80 px-3 py-1 text-xs font-semibold text-blue-700 dark:bg-blue-500/15 dark:border-blue-500/30 dark:text-blue-300">
+            <Zap className="h-3.5 w-3.5 fill-blue-600 dark:fill-blue-400" />
             <span>Flexible Plans with Full BYOK Support</span>
           </div>
-          <h1 className="text-3xl font-bold tracking-tight text-[#172554] dark:text-white">
+          <h1 className="text-3xl font-bold tracking-tight text-[#0F172A] dark:text-white">
             Choose Your AI Workspace Plan
           </h1>
           <p className="text-xs text-slate-500 leading-relaxed dark:text-slate-400">
@@ -60,19 +60,19 @@ export const SubscriptionView: React.FC = () => {
                 <div
                   className={`studio-card studio-card-hover h-full p-6 flex flex-col justify-between relative ${
                     isCurrent
-                      ? 'border-indigo-500 ring-2 ring-indigo-500/20 dark:border-indigo-400'
+                      ? 'border-blue-500 ring-2 ring-blue-500/20 dark:border-blue-400'
                       : ''
                   }`}
                 >
                   {plan.badge && (
-                    <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-indigo-600 px-3 py-0.5 text-[10px] font-bold text-white uppercase tracking-wider shadow-xs">
+                    <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-blue-600 px-3 py-0.5 text-[10px] font-bold text-white uppercase tracking-wider shadow-xs">
                       {plan.badge}
                     </span>
                   )}
 
                   <div>
                     <div className="flex items-center justify-between mb-2">
-                      <h3 className="text-base font-bold text-[#172554] dark:text-white">{plan.name}</h3>
+                      <h3 className="text-base font-bold text-[#0F172A] dark:text-white">{plan.name}</h3>
                       {isCurrent && (
                         <span className="rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-500/15 dark:border-emerald-500/30 dark:text-emerald-300">
                           Current
@@ -81,7 +81,7 @@ export const SubscriptionView: React.FC = () => {
                     </div>
 
                     <div className="flex items-baseline gap-1 mb-2">
-                      <span className="text-3xl font-bold text-[#172554] tabular-nums dark:text-white">${price}</span>
+                      <span className="text-3xl font-bold text-[#0F172A] tabular-nums dark:text-white">${price}</span>
                       <span className="text-xs text-slate-400 font-medium dark:text-slate-500">/ month</span>
                     </div>
 
@@ -90,7 +90,7 @@ export const SubscriptionView: React.FC = () => {
                     <div className="studio-surface p-3 mb-4 space-y-1.5 text-xs">
                       <div className="flex justify-between">
                         <span className="text-slate-400 text-[11px] dark:text-slate-500">Monthly Credits</span>
-                        <span className="font-bold text-[#172554] tabular-nums dark:text-slate-200">
+                        <span className="font-bold text-[#0F172A] tabular-nums dark:text-slate-200">
                           {plan.creditsGranted.toLocaleString()}
                         </span>
                       </div>
@@ -139,12 +139,12 @@ export const SubscriptionView: React.FC = () => {
         <div className="studio-card p-5">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h3 className="text-sm font-bold text-[#172554] dark:text-white">Invoices & Payment History</h3>
+              <h3 className="text-sm font-bold text-[#0F172A] dark:text-white">Invoices & Payment History</h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">View and download previous billing receipts.</p>
             </div>
             <button
               onClick={() => addToast('Receipt downloaded.', 'success')}
-              className="studio-btn-secondary py-1.5 px-3 text-indigo-600 dark:text-indigo-400"
+              className="studio-btn-secondary py-1.5 px-3 text-blue-600 dark:text-blue-400"
             >
               <Download className="h-3.5 w-3.5" /> Download Latest
             </button>
@@ -160,12 +160,12 @@ export const SubscriptionView: React.FC = () => {
                 className="studio-surface flex items-center justify-between p-3 font-medium"
               >
                 <div>
-                  <span className="font-bold text-[#172554] mr-2 dark:text-white">{inv.id}</span>
+                  <span className="font-bold text-[#0F172A] mr-2 dark:text-white">{inv.id}</span>
                   <span className="text-slate-500 dark:text-slate-400">{inv.desc}</span>
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="text-slate-400 text-[11px] dark:text-slate-500">{inv.date}</span>
-                  <span className="font-bold text-[#172554] tabular-nums dark:text-white">{inv.amount}</span>
+                  <span className="font-bold text-[#0F172A] tabular-nums dark:text-white">{inv.amount}</span>
                   <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
                     {inv.status}
                   </span>

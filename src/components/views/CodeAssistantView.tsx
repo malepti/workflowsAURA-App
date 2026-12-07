@@ -406,14 +406,14 @@ export const CodeAssistantView: React.FC = () => {
   const codeLines = code.split('\n');
 
   return (
-    <div className="flex-1 overflow-y-auto bg-[#F8FAFF] p-4 sm:p-6 lg:p-8 dark:bg-[#0B1120]">
+    <div className="flex-1 overflow-y-auto bg-[#F8FAFC] p-4 sm:p-6 lg:p-8 dark:bg-[#090E1A]">
       <div className="mx-auto max-w-7xl space-y-5">
       {/* Top Header Card */}
       <div className="studio-card p-5 sm:p-6">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <span className="inline-flex items-center gap-1.5 text-indigo-600 text-xs font-semibold dark:text-indigo-400">
+              <span className="inline-flex items-center gap-1.5 text-blue-600 text-xs font-semibold dark:text-blue-400">
                 <Code2 className="h-4 w-4" />
                 <span>Interactive Code Runner & Sandbox</span>
               </span>
@@ -425,7 +425,7 @@ export const CodeAssistantView: React.FC = () => {
               )}
             </div>
 
-            <h1 className="text-2xl font-bold text-[#172554] tracking-tight dark:text-white">
+            <h1 className="text-2xl font-bold text-[#0F172A] tracking-tight dark:text-white">
               Code Assistant & Sandbox
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-2xl leading-relaxed dark:text-slate-400">
@@ -491,9 +491,9 @@ export const CodeAssistantView: React.FC = () => {
 
         {/* Imported Banner Alert */}
         {importedBadge && (
-          <div className="mt-4 flex items-center justify-between rounded-xl bg-indigo-50/80 border border-indigo-100 px-4 py-2.5 text-xs text-indigo-950 dark:bg-indigo-500/15 dark:border-indigo-500/30 dark:text-indigo-200">
+          <div className="mt-4 flex items-center justify-between rounded-xl bg-blue-50/80 border border-blue-100 px-4 py-2.5 text-xs text-blue-950 dark:bg-blue-500/15 dark:border-blue-500/30 dark:text-blue-200">
             <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-indigo-600 shrink-0 dark:text-indigo-400" />
+              <Sparkles className="h-4 w-4 text-blue-600 shrink-0 dark:text-blue-400" />
               <span>
                 <strong>Imported from Chat:</strong> Currently viewing code generated in your conversation. Edit freely or execute with one click.
               </span>
@@ -504,7 +504,7 @@ export const CodeAssistantView: React.FC = () => {
                 clearSandboxSnippet();
                 handleTemplateSelect('langchain_demo');
               }}
-              className="text-indigo-600 hover:text-indigo-800 font-semibold underline text-[11px] ml-3 shrink-0 dark:text-indigo-300"
+              className="text-blue-600 hover:text-blue-800 font-semibold underline text-[11px] ml-3 shrink-0 dark:text-blue-300"
             >
               Reset to Starter Demo
             </button>
@@ -525,7 +525,7 @@ export const CodeAssistantView: React.FC = () => {
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-500/80 inline-block" />
               </div>
               <div className="flex items-center gap-1.5 text-slate-200 font-medium">
-                <FileCode className="h-3.5 w-3.5 text-indigo-400" />
+                <FileCode className="h-3.5 w-3.5 text-blue-400" />
                 <span>main.{getFileExtension(language)}</span>
               </div>
               <span className="text-[11px] text-slate-500 font-sans">
@@ -574,7 +574,7 @@ export const CodeAssistantView: React.FC = () => {
               onChange={(e) => setCode(e.target.value)}
               onScroll={handleScroll}
               onKeyDown={handleKeyDown}
-              className="flex-1 w-full bg-transparent text-indigo-100/90 font-mono text-[12px] p-4 leading-relaxed resize-none focus:outline-none selection:bg-indigo-600/40 selection:text-white border-none overflow-auto"
+              className="flex-1 w-full bg-transparent text-blue-100/90 font-mono text-[12px] p-4 leading-relaxed resize-none focus:outline-none selection:bg-blue-600/40 selection:text-white border-none overflow-auto"
               spellCheck={false}
               placeholder={`Write or paste ${language} code here...`}
             />
@@ -583,30 +583,30 @@ export const CodeAssistantView: React.FC = () => {
           {/* AI Quick Actions Bar */}
           <div className="p-3 bg-slate-900 border-t border-slate-800 flex flex-wrap items-center gap-2 text-xs">
             <span className="text-[11px] text-slate-400 font-medium self-center mr-1 flex items-center gap-1">
-              <Sparkles className="h-3 w-3 text-indigo-400" />
+              <Sparkles className="h-3 w-3 text-blue-400" />
               <span>AI Assist:</span>
             </span>
             <button
               onClick={() => handleSendToChat('explain step-by-step with complexity analysis')}
-              className="rounded-lg bg-slate-800/80 border border-slate-700/80 px-2.5 py-1 text-slate-300 hover:bg-indigo-600 hover:text-white transition-all shadow-2xs text-[11px]"
+              className="rounded-lg bg-slate-800/80 border border-slate-700/80 px-2.5 py-1 text-slate-300 hover:bg-blue-600 hover:text-white transition-all shadow-2xs text-[11px]"
             >
               💡 Explain Logic
             </button>
             <button
               onClick={() => handleSendToChat('refactor for high performance, clean code, and best practices')}
-              className="rounded-lg bg-slate-800/80 border border-slate-700/80 px-2.5 py-1 text-slate-300 hover:bg-indigo-600 hover:text-white transition-all shadow-2xs text-[11px]"
+              className="rounded-lg bg-slate-800/80 border border-slate-700/80 px-2.5 py-1 text-slate-300 hover:bg-blue-600 hover:text-white transition-all shadow-2xs text-[11px]"
             >
               ⚡ Optimize
             </button>
             <button
               onClick={() => handleSendToChat('audit for security vulnerabilities, safety flaws, and injections')}
-              className="rounded-lg bg-slate-800/80 border border-slate-700/80 px-2.5 py-1 text-slate-300 hover:bg-indigo-600 hover:text-white transition-all shadow-2xs text-[11px]"
+              className="rounded-lg bg-slate-800/80 border border-slate-700/80 px-2.5 py-1 text-slate-300 hover:bg-blue-600 hover:text-white transition-all shadow-2xs text-[11px]"
             >
               🛡️ Security Audit
             </button>
             <button
               onClick={() => handleSendToChat('write comprehensive unit tests and edge cases')}
-              className="rounded-lg bg-slate-800/80 border border-slate-700/80 px-2.5 py-1 text-slate-300 hover:bg-indigo-600 hover:text-white transition-all shadow-2xs text-[11px]"
+              className="rounded-lg bg-slate-800/80 border border-slate-700/80 px-2.5 py-1 text-slate-300 hover:bg-blue-600 hover:text-white transition-all shadow-2xs text-[11px]"
             >
               🧪 Unit Tests
             </button>

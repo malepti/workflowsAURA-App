@@ -10,6 +10,17 @@
     color-scheme: dark;
   }
 
+  html {
+    font-size: clamp(13px, 11.5px + 0.25vw, 16px);
+  }
+
+  html,
+  body,
+  #root {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
   body {
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
@@ -27,23 +38,23 @@
   }
 
   .studio-card-hover {
-    @apply hover:border-indigo-200/80 hover:shadow-[0_8px_24px_-6px_rgba(79,70,229,0.1)] dark:hover:border-indigo-500/40 dark:hover:shadow-[0_8px_24px_-6px_rgba(0,0,0,0.5)];
+    @apply hover:border-blue-200/80 hover:shadow-[0_8px_24px_-6px_rgba(37,99,235,0.12)] dark:hover:border-blue-500/40 dark:hover:shadow-[0_8px_24px_-6px_rgba(0,0,0,0.5)];
   }
 
   .studio-surface {
-    @apply rounded-xl border border-[#E2E8F0]/90 bg-[#F8FAFF]/70 dark:border-slate-800 dark:bg-slate-950/60;
+    @apply rounded-xl border border-[#E2E8F0]/90 bg-[#F8FAFC]/80 dark:border-slate-800 dark:bg-[#090E1A]/60;
   }
 
   .studio-input {
-    @apply rounded-xl border border-[#E2E8F0] bg-white text-[#172554] placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 focus:outline-none transition-all duration-150 dark:border-slate-700/80 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-indigo-400 dark:focus:ring-indigo-400/20;
+    @apply rounded-xl border border-[#E2E8F0] bg-white text-[#0F172A] placeholder:text-slate-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 focus:outline-none transition-all duration-150 dark:border-slate-700/80 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-400 dark:focus:ring-blue-400/20;
   }
 
   .studio-btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm shadow-indigo-600/20 hover:bg-indigo-700 active:scale-[0.98] transition-all duration-150 disabled:opacity-50 disabled:pointer-events-none dark:bg-indigo-500 dark:hover:bg-indigo-400;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-sm shadow-blue-600/20 hover:bg-blue-700 active:scale-[0.98] transition-all duration-150 disabled:opacity-50 disabled:pointer-events-none dark:bg-blue-500 dark:hover:bg-blue-400;
   }
 
   .studio-btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-[#172554] active:scale-[0.98] transition-all duration-150 dark:border-slate-700/80 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-[#0F172A] active:scale-[0.98] transition-all duration-150 dark:border-slate-700/80 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white;
   }
 }
 

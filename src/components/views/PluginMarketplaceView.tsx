@@ -18,7 +18,8 @@ import {
   Settings,
   Unplug,
   Loader2,
-  MapPin
+  MapPin,
+  Network
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { getApiBase } from '../../lib/apiConfig';
@@ -156,6 +157,8 @@ export const PluginMarketplaceView: React.FC = () => {
         return MessageSquare;
       case 'Radar':
         return Radar;
+      case 'Network':
+        return Network;
       default:
         return Boxes;
     }
@@ -237,15 +240,15 @@ export const PluginMarketplaceView: React.FC = () => {
     : null;
 
   return (
-    <div className="flex-1 overflow-y-auto bg-[#F8FAFF] p-4 sm:p-6 lg:p-8 dark:bg-[#0B1120]">
+    <div className="flex-1 overflow-y-auto bg-[#F8FAFC] p-4 sm:p-6 lg:p-8 dark:bg-[#090E1A]">
       <div className="mx-auto max-w-6xl space-y-6">
         {/* Header */}
         <div>
-          <div className="flex items-center gap-2 text-indigo-600 font-semibold text-xs mb-1 dark:text-indigo-400">
+          <div className="flex items-center gap-2 text-blue-600 font-semibold text-xs mb-1 dark:text-blue-400">
             <Boxes className="h-4 w-4" />
             <span>Tool Ecosystem &amp; External Integrations</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#172554] dark:text-white">
+          <h1 className="text-2xl font-bold tracking-tight text-[#0F172A] dark:text-white">
             Plugin &amp; Tools Marketplace
           </h1>
           <p className="text-xs text-slate-500 mt-0.5 dark:text-slate-400">
@@ -288,11 +291,11 @@ export const PluginMarketplaceView: React.FC = () => {
                   <div>
                     <div className="flex items-start justify-between mb-3">
                       <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-400 dark:border-indigo-500/25">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600 border border-blue-100 dark:bg-blue-500/15 dark:text-blue-400 dark:border-blue-500/25">
                           <Icon className="h-5 w-5" />
                         </div>
                         <div>
-                          <h3 className="text-sm font-bold text-[#172554] dark:text-white">{plugin.name}</h3>
+                          <h3 className="text-sm font-bold text-[#0F172A] dark:text-white">{plugin.name}</h3>
                           <div className="flex items-center gap-1.5 text-[11px] text-slate-400 font-medium dark:text-slate-500">
                             <span>{plugin.author}</span>
                             <span>•</span>
@@ -307,7 +310,7 @@ export const PluginMarketplaceView: React.FC = () => {
                             Built-in
                           </span>
                         ) : (
-                          <span className="rounded-md bg-purple-50 px-2 py-0.5 text-[10px] font-semibold text-purple-700 dark:bg-purple-500/15 dark:text-purple-300">
+                          <span className="rounded-md bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700 dark:bg-rose-500/15 dark:text-rose-300">
                             External API
                           </span>
                         )}
@@ -319,7 +322,7 @@ export const PluginMarketplaceView: React.FC = () => {
                     </p>
 
                     {plugin.whereUsed && (
-                      <div className="flex items-center gap-1.5 text-[11px] text-indigo-700 font-semibold mb-3 dark:text-indigo-300">
+                      <div className="flex items-center gap-1.5 text-[11px] text-blue-700 font-semibold mb-3 dark:text-blue-300">
                         <MapPin className="h-3.5 w-3.5 shrink-0" />
                         <span>Used in: {plugin.whereUsed}</span>
                       </div>
@@ -393,7 +396,7 @@ export const PluginMarketplaceView: React.FC = () => {
                       <button
                         onClick={() => togglePlugin(plugin.id)}
                         className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${
-                          plugin.isEnabled ? 'bg-indigo-600 dark:bg-indigo-500' : 'bg-slate-200 dark:bg-slate-700'
+                          plugin.isEnabled ? 'bg-blue-600 dark:bg-blue-500' : 'bg-slate-200 dark:bg-slate-700'
                         }`}
                         title={plugin.isEnabled ? 'Disable Plugin' : 'Enable Plugin'}
                       >
@@ -421,7 +424,7 @@ export const PluginMarketplaceView: React.FC = () => {
             <div className="p-6">
               <div className="flex items-start justify-between mb-1">
                 <div>
-                  <h3 className="text-base font-bold text-[#172554] dark:text-white">
+                  <h3 className="text-base font-bold text-[#0F172A] dark:text-white">
                     Configure {configPluginItem.name}
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -501,7 +504,7 @@ export const PluginMarketplaceView: React.FC = () => {
                           type="button"
                           disabled={isFetchingModels}
                           onClick={() => handleDiscoverImageModels()}
-                          className="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100 border border-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/30"
+                          className="inline-flex items-center gap-1 rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700 hover:bg-blue-100 border border-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/30"
                         >
                           {isFetchingModels && <Loader2 className="h-3 w-3 animate-spin" />}
                           <span>Fetch Models for Key</span>
@@ -534,7 +537,7 @@ export const PluginMarketplaceView: React.FC = () => {
                     />
 
                     {configPluginItem.id === 'plug_image' && modelLookupStatus && (
-                      <p className="mt-1 text-[11px] text-indigo-700 dark:text-indigo-300">
+                      <p className="mt-1 text-[11px] text-blue-700 dark:text-blue-300">
                         {modelLookupStatus}
                       </p>
                     )}

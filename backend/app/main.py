@@ -26,6 +26,7 @@ from app.api.presentation_studio import router as presentation_router
 from app.api.admin import router as admin_router
 from app.api.plugins import router as plugins_router
 from app.api.byok_keys import router as byok_keys_router
+from app.api.knowledge_base import router as knowledge_base_router
 from app.core.rate_limiter import RateLimitMiddleware, rate_limiter
 from app.core.guardrails import guardrail_engine
 from app.core.load_balancer import llm_load_balancer
@@ -102,6 +103,7 @@ app.include_router(presentation_router, prefix="/api/v1/presentation", tags=["pr
 app.include_router(admin_router, prefix="/api/v1/admin", tags=["admin-governance"])
 app.include_router(plugins_router, prefix="/api/v1/plugins", tags=["plugins"])
 app.include_router(byok_keys_router, prefix="/api/v1/byok-keys", tags=["byok-keys"])
+app.include_router(knowledge_base_router, prefix="/api/v1/knowledge-base", tags=["knowledge-base"])
 
 
 @app.get("/api/v1/health")

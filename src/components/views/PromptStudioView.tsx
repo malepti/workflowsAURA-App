@@ -499,19 +499,19 @@ export const PromptStudioView: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#F8FAFF] dark:bg-[#0B1120]">
+    <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#F8FAFC] dark:bg-[#090E1A]">
       {/* Top Header Bar */}
       <header className="border-b border-[#E2E8F0] bg-white/95 backdrop-blur-md px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0 z-10 dark:border-slate-800/80 dark:bg-slate-950/90">
         <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-400 dark:border-indigo-500/25">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600 border border-blue-100 dark:bg-blue-500/15 dark:text-blue-400 dark:border-blue-500/25">
             <FlaskConical className="h-4.5 w-4.5" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-base font-bold text-[#172554] tracking-tight dark:text-white">
+              <h1 className="text-base font-bold text-[#0F172A] tracking-tight dark:text-white">
                 Prompt Testing Studio
               </h1>
-              <span className="rounded-md bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
+              <span className="rounded-md bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
                 Evals
               </span>
             </div>
@@ -548,7 +548,7 @@ export const PromptStudioView: React.FC = () => {
           <div className="hidden sm:block h-4 w-px bg-slate-200 dark:bg-slate-800" />
 
           {/* Model Selector for Testing */}
-          <div className="flex items-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFF] px-3 py-1.5 dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 dark:border-slate-800 dark:bg-slate-900">
             <StatusPulse status="online" size="sm" />
             <div className="flex flex-col text-left">
               <span className="text-[9px] font-semibold text-slate-400 uppercase tracking-wider leading-none mb-0.5 dark:text-slate-500">
@@ -557,7 +557,7 @@ export const PromptStudioView: React.FC = () => {
               <select
                 value={evalModelOverride}
                 onChange={(e) => setEvalModelOverride(e.target.value)}
-                className="bg-transparent text-xs font-semibold text-[#172554] focus:outline-none cursor-pointer max-w-[210px] truncate dark:text-slate-100"
+                className="bg-transparent text-xs font-semibold text-[#0F172A] focus:outline-none cursor-pointer max-w-[210px] truncate dark:text-slate-100"
                 title="Active testing model. Automatically synchronized with Model Explore."
               >
                 <option value="explore" className="dark:bg-slate-900">
@@ -622,7 +622,7 @@ export const PromptStudioView: React.FC = () => {
             { id: 'matrix', label: 'Playground', icon: <SplitSquareVertical className="h-3.5 w-3.5" /> },
             { id: 'editor', label: 'Template Editor', icon: <FileCode className="h-3.5 w-3.5" /> },
             { id: 'test-cases', label: 'Test Suite', badge: testCases.length, icon: <Layers className="h-3.5 w-3.5" /> },
-            { id: 'magic-enhancer', label: 'Magic Enhancer', icon: <Sparkles className="h-3.5 w-3.5 text-indigo-500" /> }
+            { id: 'magic-enhancer', label: 'Magic Enhancer', icon: <Sparkles className="h-3.5 w-3.5 text-blue-500" /> }
           ]}
           activeTab={activeTab}
           onChange={(id) => {
@@ -657,7 +657,7 @@ export const PromptStudioView: React.FC = () => {
             <select
               value={selectedVersionBId}
               onChange={(e) => setSelectedVersionBId(e.target.value)}
-              className="studio-input border-indigo-200 bg-indigo-50/40 px-2.5 py-1 text-xs font-semibold text-indigo-900 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-200"
+              className="studio-input border-blue-200 bg-blue-50/40 px-2.5 py-1 text-xs font-semibold text-blue-900 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-200"
             >
               {versions.map((v) => (
                 <option key={v.id} value={v.id}>
@@ -691,7 +691,7 @@ export const PromptStudioView: React.FC = () => {
             }}
             className="studio-btn-secondary py-1.5 px-2.5"
           >
-            <GitBranch className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
+            <GitBranch className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
             <span>Branch</span>
           </button>
         </div>
@@ -704,10 +704,10 @@ export const PromptStudioView: React.FC = () => {
           <div className="space-y-6">
             {/* Executive Summary Benchmark Card if evaluated */}
             {summaryStats && (
-              <div className="rounded-2xl border border-indigo-100 bg-gradient-to-r from-indigo-50/70 via-purple-50/40 to-white p-5 shadow-xs">
+              <div className="rounded-2xl border border-blue-100 bg-gradient-to-r from-blue-50/70 via-rose-50/40 to-white p-5 shadow-xs">
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-2">
-                    <Zap className="h-4 w-4 text-indigo-600" />
+                    <Zap className="h-4 w-4 text-blue-600" />
                     <h3 className="text-sm font-bold text-slate-900">Latest Matrix Benchmark Summary</h3>
                   </div>
                   <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800">
@@ -745,12 +745,12 @@ export const PromptStudioView: React.FC = () => {
               {/* Active Model Synchronization Banner */}
               <div className="studio-card flex flex-wrap items-center justify-between gap-3 p-3.5 text-xs">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex items-center justify-center h-8 w-8 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-100 shrink-0 dark:bg-indigo-500/15 dark:text-indigo-400 dark:border-indigo-500/25">
+                  <div className="flex items-center justify-center h-8 w-8 rounded-xl bg-blue-50 text-blue-600 border border-blue-100 shrink-0 dark:bg-blue-500/15 dark:text-blue-400 dark:border-blue-500/25">
                     <Cpu className="h-4 w-4" />
                   </div>
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-slate-500 font-semibold dark:text-slate-400">Active Testing Model:</span>
-                    <span className="font-bold text-[#172554] bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200 flex items-center gap-1.5 dark:bg-slate-800 dark:border-slate-700 dark:text-white">
+                    <span className="font-bold text-[#0F172A] bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200 flex items-center gap-1.5 dark:bg-slate-800 dark:border-slate-700 dark:text-white">
                       <StatusPulse status="online" size="sm" />
                       {effectiveModel.name}
                     </span>
@@ -783,8 +783,8 @@ export const PromptStudioView: React.FC = () => {
                       </>
                     ) : (
                       <>
-                        <Cpu className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
-                        <span className="text-indigo-700 font-semibold dark:text-indigo-300">Custom Override</span>
+                        <Cpu className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
+                        <span className="text-blue-700 font-semibold dark:text-blue-300">Custom Override</span>
                       </>
                     )}
                   </span>
@@ -793,7 +793,7 @@ export const PromptStudioView: React.FC = () => {
                     className="studio-btn-secondary py-1 px-2.5 text-[11px]"
                     title="Open Model Explore to browse and select another model"
                   >
-                    <Compass className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
+                    <Compass className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
                     <span>Explore Models</span>
                   </button>
                 </div>
@@ -814,10 +814,10 @@ export const PromptStudioView: React.FC = () => {
                     {/* Test Case Header */}
                     <div className="border-b border-slate-100 bg-slate-50/70 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 dark:border-slate-800 dark:bg-slate-950/60">
                       <div className="flex items-center gap-2">
-                        <span className="flex h-5 w-5 items-center justify-center rounded-md bg-indigo-50 text-[10px] font-bold text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">
+                        <span className="flex h-5 w-5 items-center justify-center rounded-md bg-blue-50 text-[10px] font-bold text-blue-700 dark:bg-blue-500/20 dark:text-blue-300">
                           TC
                         </span>
-                        <span className="text-xs font-bold text-[#172554] dark:text-white">{tc.name}</span>
+                        <span className="text-xs font-bold text-[#0F172A] dark:text-white">{tc.name}</span>
                         {tc.tags?.map((tag) => (
                           <span
                             key={tag}
@@ -843,9 +843,9 @@ export const PromptStudioView: React.FC = () => {
                         {Object.entries(tc.inputVariables || {}).map(([k, v]) => (
                           <span
                             key={k}
-                            className="inline-flex items-center gap-1 rounded-md bg-indigo-50/70 px-2 py-0.5 text-[11px] text-indigo-800 border border-indigo-100 dark:bg-indigo-500/10 dark:text-indigo-300 dark:border-indigo-500/20"
+                            className="inline-flex items-center gap-1 rounded-md bg-blue-50/70 px-2 py-0.5 text-[11px] text-blue-800 border border-blue-100 dark:bg-blue-500/10 dark:text-blue-300 dark:border-blue-500/20"
                           >
-                            <span className="font-semibold text-indigo-600 dark:text-indigo-400">{k}:</span>
+                            <span className="font-semibold text-blue-600 dark:text-blue-400">{k}:</span>
                             <span className="truncate max-w-[200px]">{String(v)}</span>
                           </span>
                         ))}
@@ -876,7 +876,7 @@ export const PromptStudioView: React.FC = () => {
                                     : 'bg-slate-100 text-slate-600 border-slate-200'
                                 }`}
                               >
-                                <Cpu className="h-3 w-3 text-indigo-500" />
+                                <Cpu className="h-3 w-3 text-blue-500" />
                                 <span>{models.find((m) => m.id === resA.modelId)?.name || resA.modelId}</span>
                                 {resA.executionMode === 'live_gemini' && (
                                   <span className="font-bold text-[9px] text-blue-700 bg-blue-100 px-1 rounded">LIVE API</span>
@@ -919,16 +919,16 @@ export const PromptStudioView: React.FC = () => {
                         ) : (
                           <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-400">
                             No evaluation data yet. Click &quot;Run Matrix Evaluation&quot; above to evaluate on{' '}
-                            <span className="font-semibold text-indigo-600">{effectiveModel.name}</span>.
+                            <span className="font-semibold text-blue-600">{effectiveModel.name}</span>.
                           </div>
                         )}
                       </div>
 
                       {/* Column B: Candidate */}
-                      <div className="p-4 space-y-2 bg-indigo-50/15">
+                      <div className="p-4 space-y-2 bg-blue-50/15">
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-xs font-bold text-indigo-950">
+                            <span className="text-xs font-bold text-blue-950">
                               Version B ({versionB?.versionTag || 'Candidate'})
                             </span>
                             {versionB?.status === 'production' ? (
@@ -947,10 +947,10 @@ export const PromptStudioView: React.FC = () => {
                                     ? 'bg-blue-50 text-blue-800 border-blue-200'
                                     : resB.executionMode === 'live_ollama'
                                     ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                                    : 'bg-indigo-100/70 text-indigo-900 border-indigo-200'
+                                    : 'bg-blue-100/70 text-blue-900 border-blue-200'
                                 }`}
                               >
-                                <Cpu className="h-3 w-3 text-indigo-600" />
+                                <Cpu className="h-3 w-3 text-blue-600" />
                                 <span>{models.find((m) => m.id === resB.modelId)?.name || resB.modelId}</span>
                                 {resB.executionMode === 'live_gemini' && (
                                   <span className="font-bold text-[9px] text-blue-700 bg-blue-100 px-1 rounded">LIVE API</span>
@@ -993,7 +993,7 @@ export const PromptStudioView: React.FC = () => {
                         ) : (
                           <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-400">
                             No evaluation data yet. Click &quot;Run Matrix Evaluation&quot; above to evaluate on{' '}
-                            <span className="font-semibold text-indigo-600">{effectiveModel.name}</span>.
+                            <span className="font-semibold text-blue-600">{effectiveModel.name}</span>.
                           </div>
                         )}
                       </div>
@@ -1016,7 +1016,7 @@ export const PromptStudioView: React.FC = () => {
                   <select
                     value={selectedVersionAId}
                     onChange={(e) => setSelectedVersionAId(e.target.value)}
-                    className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500 cursor-pointer"
+                    className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-blue-500 cursor-pointer"
                   >
                     {versions.map((v) => (
                       <option key={v.id} value={v.id}>
@@ -1050,7 +1050,7 @@ export const PromptStudioView: React.FC = () => {
                     setFineTuneResult(null);
                     setShowFineTuneModal(true);
                   }}
-                  className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-purple-600 via-indigo-600 to-indigo-700 px-3.5 py-2 text-xs font-bold text-white shadow-sm hover:from-purple-700 hover:to-indigo-800 transition-all cursor-pointer"
+                  className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-rose-600 via-blue-600 to-blue-700 px-3.5 py-2 text-xs font-bold text-white shadow-sm hover:from-rose-700 hover:to-blue-800 transition-all cursor-pointer"
                 >
                   <Sparkles className="h-3.5 w-3.5 text-amber-300 fill-amber-300 animate-pulse" />
                   <span>AI Fine-Tune & Optimize</span>
@@ -1061,7 +1061,7 @@ export const PromptStudioView: React.FC = () => {
                   type="button"
                   disabled={isSavingVersion}
                   onClick={handleUpdateCurrentVersion}
-                  className="flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm hover:bg-indigo-700 transition-all disabled:opacity-50 cursor-pointer"
+                  className="flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm hover:bg-blue-700 transition-all disabled:opacity-50 cursor-pointer"
                 >
                   {isSavingVersion ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1084,7 +1084,7 @@ export const PromptStudioView: React.FC = () => {
                   }}
                   className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all shadow-2xs cursor-pointer"
                 >
-                  <GitBranch className="h-3.5 w-3.5 text-indigo-600" />
+                  <GitBranch className="h-3.5 w-3.5 text-blue-600" />
                   <span>Branch New Version</span>
                 </button>
 
@@ -1109,7 +1109,7 @@ export const PromptStudioView: React.FC = () => {
                 <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <Cpu className="h-4 w-4 text-indigo-600" />
+                      <Cpu className="h-4 w-4 text-blue-600" />
                       <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
                         System Prompt ({versionA.versionTag})
                       </h3>
@@ -1125,7 +1125,7 @@ export const PromptStudioView: React.FC = () => {
                     onChange={(e) => setEditableSystemPrompt(e.target.value)}
                     rows={9}
                     placeholder="Define persona, instructions, negative constraints, and output format..."
-                    className="w-full rounded-xl bg-slate-900 p-3.5 text-xs font-mono text-slate-100 focus:outline-none focus:ring-1 focus:ring-indigo-500 border border-slate-800 leading-relaxed resize-y"
+                    className="w-full rounded-xl bg-slate-900 p-3.5 text-xs font-mono text-slate-100 focus:outline-none focus:ring-1 focus:ring-blue-500 border border-slate-800 leading-relaxed resize-y"
                   />
                   <div className="flex items-center justify-between text-[11px] text-slate-500">
                     <span>💡 Tip: Click <strong>"AI Fine-Tune & Optimize"</strong> above to auto-enforce JSON schemas, guardrails, or low latency.</span>
@@ -1136,7 +1136,7 @@ export const PromptStudioView: React.FC = () => {
                 <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <FileCode className="h-4 w-4 text-indigo-600" />
+                      <FileCode className="h-4 w-4 text-blue-600" />
                       <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
                         User Prompt Template with Dynamic Variables
                       </h3>
@@ -1147,7 +1147,7 @@ export const PromptStudioView: React.FC = () => {
                         detectedVariables.map((v) => (
                           <span
                             key={v}
-                            className="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-700 font-mono"
+                            className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-700 font-mono"
                           >
                             {`{{${v}}}`}
                           </span>
@@ -1162,7 +1162,7 @@ export const PromptStudioView: React.FC = () => {
                     onChange={(e) => setEditableUserTemplate(e.target.value)}
                     rows={4}
                     placeholder="Enter user prompt template using {{variable_name}} slots..."
-                    className="w-full rounded-xl bg-slate-900 p-3.5 text-xs font-mono text-slate-100 focus:outline-none focus:ring-1 focus:ring-indigo-500 border border-slate-800 leading-relaxed resize-y"
+                    className="w-full rounded-xl bg-slate-900 p-3.5 text-xs font-mono text-slate-100 focus:outline-none focus:ring-1 focus:ring-blue-500 border border-slate-800 leading-relaxed resize-y"
                   />
                   <div className="flex items-center gap-2 flex-wrap pt-1">
                     <span className="text-[11px] text-slate-500 font-medium">Quick Insert:</span>
@@ -1191,7 +1191,7 @@ export const PromptStudioView: React.FC = () => {
                         {(() => {
                           const currentM = models.find((m) => m.id === editableModelId);
                           return (
-                            <span className="text-[10px] font-bold text-indigo-600 bg-indigo-50 px-1.5 py-0.2 rounded">
+                            <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-1.5 py-0.2 rounded">
                               {currentM?.isLocal ? '🖥️ Local GPU' : '☁️ Cloud'}
                             </span>
                           );
@@ -1200,7 +1200,7 @@ export const PromptStudioView: React.FC = () => {
                       <select
                         value={editableModelId}
                         onChange={(e) => setEditableModelId(e.target.value)}
-                        className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500 cursor-pointer"
+                        className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-blue-500 cursor-pointer"
                       >
                         <optgroup label="🟢 Live Models (Verified Ready)">
                           {models.filter((m) => m.isLive).map((m) => (
@@ -1250,7 +1250,7 @@ export const PromptStudioView: React.FC = () => {
                         step="0.05"
                         value={editableTemperature}
                         onChange={(e) => setEditableTemperature(parseFloat(e.target.value))}
-                        className="w-full accent-indigo-600"
+                        className="w-full accent-blue-600"
                       />
                       <div className="flex justify-between text-[10px] text-slate-400">
                         <span>Deterministic (0.0)</span>
@@ -1265,7 +1265,7 @@ export const PromptStudioView: React.FC = () => {
                         value={editableChangeLog}
                         onChange={(e) => setEditableChangeLog(e.target.value)}
                         placeholder="e.g. Injected JSON directives..."
-                        className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none focus:border-indigo-500"
+                        className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none focus:border-blue-500"
                       />
                     </div>
                   </div>
@@ -1286,13 +1286,13 @@ export const PromptStudioView: React.FC = () => {
                         onClick={() => setSelectedVersionAId(v.id)}
                         className={`p-2.5 rounded-xl border text-xs cursor-pointer transition-all ${
                           selectedVersionAId === v.id
-                            ? 'border-indigo-500 bg-indigo-50/50 text-indigo-950 font-bold shadow-2xs'
+                            ? 'border-blue-500 bg-blue-50/50 text-blue-950 font-bold shadow-2xs'
                             : 'border-slate-100 hover:bg-slate-50 text-slate-700'
                         }`}
                       >
                         <div className="flex items-center justify-between">
                           <span className="flex items-center gap-1.5">
-                            <Tag className="h-3 w-3 text-indigo-500" />
+                            <Tag className="h-3 w-3 text-blue-500" />
                             {v.versionTag}
                           </span>
                           {v.status === 'production' ? (
@@ -1335,7 +1335,7 @@ export const PromptStudioView: React.FC = () => {
                   setNewTestCaseVars(initialVars);
                   setShowAddTestCaseModal(true);
                 }}
-                className="flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-indigo-700 shadow-2xs transition-colors"
+                className="flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-blue-700 shadow-2xs transition-colors"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Add Test Case</span>
@@ -1370,7 +1370,7 @@ export const PromptStudioView: React.FC = () => {
                         </div>
                       </td>
                       <td className="px-4 py-3">
-                        <span className="rounded bg-purple-50 text-purple-700 px-2 py-0.5 text-[11px] font-semibold border border-purple-200/50">
+                        <span className="rounded bg-rose-50 text-rose-700 px-2 py-0.5 text-[11px] font-semibold border border-rose-200/50">
                           {tc.assertionType} {tc.assertionValue ? `("${tc.assertionValue}")` : ''}
                         </span>
                       </td>
@@ -1410,21 +1410,21 @@ export const PromptStudioView: React.FC = () => {
         {activeTab === 'magic-enhancer' && (
           <div className="space-y-6 max-w-5xl mx-auto">
             {/* Friendly Header Hero Banner */}
-            <div className="rounded-2xl border border-indigo-200/80 bg-gradient-to-r from-indigo-900 via-indigo-950 to-slate-900 p-6 text-white shadow-lg relative overflow-hidden">
-              <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-indigo-500/20 blur-3xl pointer-events-none" />
-              <div className="absolute -left-10 -bottom-10 h-40 w-40 rounded-full bg-purple-500/20 blur-3xl pointer-events-none" />
+            <div className="rounded-2xl border border-blue-200/80 bg-gradient-to-r from-blue-900 via-blue-950 to-slate-900 p-6 text-white shadow-lg relative overflow-hidden">
+              <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-blue-500/20 blur-3xl pointer-events-none" />
+              <div className="absolute -left-10 -bottom-10 h-40 w-40 rounded-full bg-rose-500/20 blur-3xl pointer-events-none" />
 
               <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="space-y-1.5">
                   <div className="flex items-center gap-2">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500/30 text-indigo-300 border border-indigo-400/30">
-                      <Wand2 className="h-5 w-5 text-indigo-300 animate-pulse" />
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-500/30 text-blue-300 border border-blue-400/30">
+                      <Wand2 className="h-5 w-5 text-blue-300 animate-pulse" />
                     </div>
                     <div>
                       <h2 className="text-lg font-bold tracking-tight text-white flex items-center gap-2">
                         Magic Story & Prompt Creator
                       </h2>
-                      <p className="text-xs text-indigo-200/90 leading-relaxed mt-0.5">
+                      <p className="text-xs text-blue-200/90 leading-relaxed mt-0.5">
                         Give any rough sentence or story idea. The AI instantly crafts the polished prompt and writes the complete story or response for you.
                       </p>
                     </div>
@@ -1432,7 +1432,7 @@ export const PromptStudioView: React.FC = () => {
                 </div>
 
                 {enhancedResult && (
-                  <div className="flex items-center gap-2 shrink-0 bg-white/10 backdrop-blur-md border border-white/10 rounded-xl px-3 py-1.5 text-xs text-indigo-100">
+                  <div className="flex items-center gap-2 shrink-0 bg-white/10 backdrop-blur-md border border-white/10 rounded-xl px-3 py-1.5 text-xs text-blue-100">
                     <Sparkles className="h-4 w-4 text-amber-300 fill-amber-300" />
                     <span>Story Grade: <strong className="text-white text-sm font-bold">9.9/10 Master Quality</strong></span>
                   </div>
@@ -1464,7 +1464,7 @@ export const PromptStudioView: React.FC = () => {
                       }}
                       className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                         magicDomain === d.id
-                          ? 'bg-indigo-600 text-white shadow-sm ring-2 ring-indigo-300'
+                          ? 'bg-blue-600 text-white shadow-sm ring-2 ring-blue-300'
                           : 'bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-900'
                       }`}
                     >
@@ -1522,7 +1522,7 @@ export const PromptStudioView: React.FC = () => {
                         setMagicDomain(s.domain as any);
                         handleEnhancePrompt(s.prompt, s.domain);
                       }}
-                      className="rounded-xl border border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-700 px-3 py-1.5 text-xs font-medium text-slate-700 transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs"
+                      className="rounded-xl border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-700 px-3 py-1.5 text-xs font-medium text-slate-700 transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs"
                     >
                       {s.label}
                     </button>
@@ -1546,7 +1546,7 @@ export const PromptStudioView: React.FC = () => {
                   onChange={(e) => setMagicRawPrompt(e.target.value)}
                   rows={3}
                   placeholder="e.g. Write a story about a king whose kingdom is hit by a sudden crisis..."
-                  className="w-full rounded-xl border border-slate-200 bg-[#F8FAFF] p-3.5 text-sm text-slate-900 placeholder-slate-400 transition-all focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-indigo-100 leading-relaxed"
+                  className="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] p-3.5 text-sm text-slate-900 placeholder-slate-400 transition-all focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-100 leading-relaxed"
                 />
 
                 <div className="flex items-center justify-between pt-1">
@@ -1577,7 +1577,7 @@ export const PromptStudioView: React.FC = () => {
                     className={`flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-bold transition-all shadow-md cursor-pointer ${
                       isEnhancing || !magicRawPrompt.trim()
                         ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                        : 'bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white shadow-indigo-500/25 hover:scale-[1.01]'
+                        : 'bg-gradient-to-r from-blue-600 to-rose-600 hover:from-blue-500 hover:to-rose-500 text-white shadow-blue-500/25 hover:scale-[1.01]'
                     }`}
                   >
                     {isEnhancing ? (
@@ -1603,7 +1603,7 @@ export const PromptStudioView: React.FC = () => {
                 <div className="border-b border-slate-200 bg-slate-50/80 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="rounded-md bg-indigo-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-indigo-700">
+                      <span className="rounded-md bg-blue-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-blue-700">
                         {enhancedResult.domain || 'Story'}
                       </span>
                       <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800 flex items-center gap-1">
@@ -1625,7 +1625,7 @@ export const PromptStudioView: React.FC = () => {
                       onClick={() => setResultSubTab('output')}
                       className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                         resultSubTab === 'output'
-                          ? 'bg-white text-indigo-700 shadow-2xs'
+                          ? 'bg-white text-blue-700 shadow-2xs'
                           : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
@@ -1637,7 +1637,7 @@ export const PromptStudioView: React.FC = () => {
                       onClick={() => setResultSubTab('prompt')}
                       className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                         resultSubTab === 'prompt'
-                          ? 'bg-white text-indigo-700 shadow-2xs'
+                          ? 'bg-white text-blue-700 shadow-2xs'
                           : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
@@ -1653,7 +1653,7 @@ export const PromptStudioView: React.FC = () => {
                     {/* Toolbar for the story */}
                     <div className="flex items-center justify-between pb-3 border-b border-slate-100 flex-wrap gap-2">
                       <span className="text-xs font-bold text-slate-600 flex items-center gap-1.5">
-                        <FileText className="h-4 w-4 text-indigo-600" />
+                        <FileText className="h-4 w-4 text-blue-600" />
                         Complete Written Content:
                       </span>
 
@@ -1679,7 +1679,7 @@ export const PromptStudioView: React.FC = () => {
                             setCurrentView('chat');
                             addToast('Opened story in AI Chat session!', 'info');
                           }}
-                          className="flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-1.5 text-xs font-bold transition-colors shadow-2xs cursor-pointer"
+                          className="flex items-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-1.5 text-xs font-bold transition-colors shadow-2xs cursor-pointer"
                         >
                           <Send className="h-3.5 w-3.5" />
                           <span>Continue in AI Chat</span>
@@ -1712,7 +1712,7 @@ export const PromptStudioView: React.FC = () => {
                             }
                             if (para.startsWith('1. ') || para.startsWith('2. ') || para.startsWith('3. ')) {
                               return (
-                                <div key={idx} className="font-sans text-xs sm:text-sm text-slate-700 pl-4 py-0.5 border-l-2 border-indigo-300">
+                                <div key={idx} className="font-sans text-xs sm:text-sm text-slate-700 pl-4 py-0.5 border-l-2 border-blue-300">
                                   {para}
                                 </div>
                               );
@@ -1734,15 +1734,15 @@ export const PromptStudioView: React.FC = () => {
                     </div>
 
                     {/* Friendly bottom hint */}
-                    <div className="rounded-xl bg-indigo-50/60 border border-indigo-100 p-3.5 flex items-center justify-between text-xs text-indigo-900">
+                    <div className="rounded-xl bg-blue-50/60 border border-blue-100 p-3.5 flex items-center justify-between text-xs text-blue-900">
                       <span className="flex items-center gap-2">
-                        <Lightbulb className="h-4 w-4 text-indigo-600 shrink-0" />
+                        <Lightbulb className="h-4 w-4 text-blue-600 shrink-0" />
                         <span>Curious about how this was generated? Click the <strong>"🌟 Master Prompt"</strong> tab above to view the exact prompt blueprint.</span>
                       </span>
                       <button
                         type="button"
                         onClick={() => setResultSubTab('prompt')}
-                        className="text-xs font-bold text-indigo-700 hover:text-indigo-900 underline shrink-0 cursor-pointer"
+                        className="text-xs font-bold text-blue-700 hover:text-blue-900 underline shrink-0 cursor-pointer"
                       >
                         View Prompt →
                       </button>
@@ -1788,7 +1788,7 @@ export const PromptStudioView: React.FC = () => {
                             setNewProjectTemplate('User input: {{topic}}');
                             setShowNewProjectModal(true);
                           }}
-                          className="flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-1.5 text-xs font-bold transition-colors shadow-2xs cursor-pointer"
+                          className="flex items-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-1.5 text-xs font-bold transition-colors shadow-2xs cursor-pointer"
                         >
                           <Plus className="h-3.5 w-3.5" />
                           <span>Save to Studio Projects</span>
@@ -1798,7 +1798,7 @@ export const PromptStudioView: React.FC = () => {
 
                     {/* Master Prompt Box */}
                     <div className="rounded-xl bg-slate-900 border border-slate-800 p-5 shadow-inner">
-                      <pre className="text-xs font-mono text-indigo-100 whitespace-pre-wrap leading-relaxed max-h-96 overflow-y-auto">
+                      <pre className="text-xs font-mono text-blue-100 whitespace-pre-wrap leading-relaxed max-h-96 overflow-y-auto">
                         {enhancedResult.master_prompt || enhancedResult.enhanced_system_prompt}
                       </pre>
                     </div>
@@ -1831,7 +1831,7 @@ export const PromptStudioView: React.FC = () => {
                   value={newProjectName}
                   onChange={(e) => setNewProjectName(e.target.value)}
                   placeholder="e.g. Code Review Summarizer"
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 focus:border-indigo-500 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 focus:border-blue-500 focus:outline-none"
                 />
               </div>
               <div>
@@ -1841,7 +1841,7 @@ export const PromptStudioView: React.FC = () => {
                   value={newProjectDesc}
                   onChange={(e) => setNewProjectDesc(e.target.value)}
                   placeholder="Goal and purpose of this prompt project..."
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 focus:border-indigo-500 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 focus:border-blue-500 focus:outline-none"
                 />
               </div>
               <div>
@@ -1850,7 +1850,7 @@ export const PromptStudioView: React.FC = () => {
                   rows={3}
                   value={newProjectSysPrompt}
                   onChange={(e) => setNewProjectSysPrompt(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 p-2 font-mono focus:border-indigo-500 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 p-2 font-mono focus:border-blue-500 focus:outline-none"
                 />
               </div>
               <div>
@@ -1861,7 +1861,7 @@ export const PromptStudioView: React.FC = () => {
                   type="text"
                   value={newProjectTemplate}
                   onChange={(e) => setNewProjectTemplate(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 font-mono focus:border-indigo-500 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 font-mono focus:border-blue-500 focus:outline-none"
                 />
               </div>
               <div className="flex justify-end gap-2 pt-2">
@@ -1874,7 +1874,7 @@ export const PromptStudioView: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-indigo-600 px-4 py-2 font-bold text-white hover:bg-indigo-700 shadow-2xs"
+                  className="rounded-xl bg-blue-600 px-4 py-2 font-bold text-white hover:bg-blue-700 shadow-2xs"
                 >
                   Create Project
                 </button>
@@ -1899,7 +1899,7 @@ export const PromptStudioView: React.FC = () => {
                     value={newVersionTag}
                     onChange={(e) => setNewVersionTag(e.target.value)}
                     placeholder="e.g. v1.2.0"
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 focus:border-indigo-500 focus:outline-none"
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 focus:border-blue-500 focus:outline-none"
                   />
                 </div>
                 <div>
@@ -1907,7 +1907,7 @@ export const PromptStudioView: React.FC = () => {
                   <select
                     value={newVersionModel}
                     onChange={(e) => setNewVersionModel(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 focus:border-indigo-500 focus:outline-none bg-white cursor-pointer text-xs font-semibold"
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 focus:border-blue-500 focus:outline-none bg-white cursor-pointer text-xs font-semibold"
                   >
                     <optgroup label="🟢 Live Models (Verified Ready)">
                       {models.filter((m) => m.isLive).map((m) => (
@@ -1940,7 +1940,7 @@ export const PromptStudioView: React.FC = () => {
                   rows={4}
                   value={newVersionSysPrompt}
                   onChange={(e) => setNewVersionSysPrompt(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 p-2 font-mono focus:border-indigo-500 focus:outline-none text-[11px]"
+                  className="w-full rounded-xl border border-slate-200 p-2 font-mono focus:border-blue-500 focus:outline-none text-[11px]"
                 />
               </div>
 
@@ -1950,7 +1950,7 @@ export const PromptStudioView: React.FC = () => {
                   type="text"
                   value={newVersionTemplate}
                   onChange={(e) => setNewVersionTemplate(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 font-mono focus:border-indigo-500 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 font-mono focus:border-blue-500 focus:outline-none"
                 />
               </div>
 
@@ -1961,7 +1961,7 @@ export const PromptStudioView: React.FC = () => {
                   value={newVersionChangelog}
                   onChange={(e) => setNewVersionChangelog(e.target.value)}
                   placeholder="e.g. Added few-shot examples and reduced output verbosity"
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 focus:border-indigo-500 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 focus:border-blue-500 focus:outline-none"
                 />
               </div>
 
@@ -1975,7 +1975,7 @@ export const PromptStudioView: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-indigo-600 px-4 py-2 font-bold text-white hover:bg-indigo-700 shadow-2xs"
+                  className="rounded-xl bg-blue-600 px-4 py-2 font-bold text-white hover:bg-blue-700 shadow-2xs"
                 >
                   Commit Version
                 </button>
@@ -1999,7 +1999,7 @@ export const PromptStudioView: React.FC = () => {
                   value={newTestCaseName}
                   onChange={(e) => setNewTestCaseName(e.target.value)}
                   placeholder="e.g. Refund request on broken item"
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 focus:border-indigo-500 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 focus:border-blue-500 focus:outline-none"
                 />
               </div>
 
@@ -2009,7 +2009,7 @@ export const PromptStudioView: React.FC = () => {
                 {detectedVariables.length > 0 ? (
                   detectedVariables.map((v) => (
                     <div key={v}>
-                      <span className="font-mono text-[11px] text-indigo-700 block mb-0.5">{`{{${v}}}`}</span>
+                      <span className="font-mono text-[11px] text-blue-700 block mb-0.5">{`{{${v}}}`}</span>
                       <input
                         type="text"
                         required
@@ -2018,13 +2018,13 @@ export const PromptStudioView: React.FC = () => {
                           setNewTestCaseVars((prev) => ({ ...prev, [v]: e.target.value }))
                         }
                         placeholder={`Value for ${v}...`}
-                        className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 focus:border-indigo-500 focus:outline-none"
+                        className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 focus:border-blue-500 focus:outline-none"
                       />
                     </div>
                   ))
                 ) : (
                   <div>
-                    <span className="font-mono text-[11px] text-indigo-700 block mb-0.5">input_text</span>
+                    <span className="font-mono text-[11px] text-blue-700 block mb-0.5">input_text</span>
                     <input
                       type="text"
                       value={newTestCaseVars['input_text'] || ''}
@@ -2072,7 +2072,7 @@ export const PromptStudioView: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-indigo-600 px-4 py-2 font-bold text-white hover:bg-indigo-700 shadow-2xs"
+                  className="rounded-xl bg-blue-600 px-4 py-2 font-bold text-white hover:bg-blue-700 shadow-2xs"
                 >
                   Save Test Case
                 </button>
@@ -2088,7 +2088,7 @@ export const PromptStudioView: React.FC = () => {
           <div className="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 space-y-5 my-8 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-purple-600 to-indigo-600 text-white shadow-md shadow-indigo-500/20">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-rose-600 to-blue-600 text-white shadow-md shadow-blue-500/20">
                   <Sparkles className="h-5 w-5 text-amber-300" />
                 </div>
                 <div>
@@ -2156,7 +2156,7 @@ export const PromptStudioView: React.FC = () => {
                     onClick={() => setFineTuneGoal(g.id)}
                     className={`p-3 rounded-xl border cursor-pointer transition-all ${
                       fineTuneGoal === g.id
-                        ? 'border-indigo-600 bg-indigo-50/70 text-indigo-950 font-bold shadow-2xs'
+                        ? 'border-blue-600 bg-blue-50/70 text-blue-950 font-bold shadow-2xs'
                         : 'border-slate-200 hover:border-slate-300 bg-white text-slate-700'
                     }`}
                   >
@@ -2177,7 +2177,7 @@ export const PromptStudioView: React.FC = () => {
                 <select
                   value={fineTuneTargetModel}
                   onChange={(e) => setFineTuneTargetModel(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 bg-white focus:outline-none focus:border-indigo-500 cursor-pointer"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 bg-white focus:outline-none focus:border-blue-500 cursor-pointer"
                 >
                   <optgroup label="🌟 Cloud Frontier Models">
                     {models.filter((m) => !m.isLocal).map((m) => (
@@ -2203,7 +2203,7 @@ export const PromptStudioView: React.FC = () => {
                   value={fineTuneCustomInstruction}
                   onChange={(e) => setFineTuneCustomInstruction(e.target.value)}
                   placeholder="e.g. Always include product SKU in the reply..."
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 focus:outline-none focus:border-indigo-500"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 focus:outline-none focus:border-blue-500"
                 />
               </div>
             </div>
@@ -2214,7 +2214,7 @@ export const PromptStudioView: React.FC = () => {
                 id="fineTuneAutoSaveCheck"
                 checked={fineTuneAutoSave}
                 onChange={(e) => setFineTuneAutoSave(e.target.checked)}
-                className="h-4 w-4 rounded accent-indigo-600"
+                className="h-4 w-4 rounded accent-blue-600"
               />
               <label htmlFor="fineTuneAutoSaveCheck" className="text-slate-700 cursor-pointer">
                 Automatically commit this fine-tuned prompt as a <strong>new version</strong> in version history (e.g. v1.{versions.length}.0-tuned)
@@ -2234,7 +2234,7 @@ export const PromptStudioView: React.FC = () => {
                 type="button"
                 disabled={isFineTuning}
                 onClick={handleRunFineTune}
-                className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white px-4 py-2 text-xs font-bold transition-all shadow-sm disabled:opacity-50 cursor-pointer"
+                className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-rose-600 to-blue-600 hover:from-rose-700 hover:to-blue-700 text-white px-4 py-2 text-xs font-bold transition-all shadow-sm disabled:opacity-50 cursor-pointer"
               >
                 {isFineTuning ? (
                   <>
@@ -2252,9 +2252,9 @@ export const PromptStudioView: React.FC = () => {
 
             {/* Fine-Tuning Results Preview */}
             {fineTuneResult && (
-              <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 space-y-3.5 animate-fadeIn">
+              <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-4 space-y-3.5 animate-fadeIn">
                 <div className="flex items-center justify-between flex-wrap gap-2">
-                  <span className="text-xs font-bold text-indigo-950 flex items-center gap-1.5">
+                  <span className="text-xs font-bold text-blue-950 flex items-center gap-1.5">
                     <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                     Optimized: {fineTuneResult.goalLabel}
                   </span>

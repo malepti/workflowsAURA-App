@@ -75,14 +75,14 @@ export const DiagnosisModal: React.FC<DiagnosisModalProps> = ({
         className="relative w-full max-w-2xl rounded-3xl bg-white shadow-2xl border border-[#E2E8F0] overflow-hidden my-8 dark:bg-slate-900 dark:border-slate-800"
       >
         {/* Top Header */}
-        <div className="flex items-center justify-between border-b border-slate-100 bg-gradient-to-r from-indigo-50/70 via-white to-slate-50 px-6 py-4 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950">
+        <div className="flex items-center justify-between border-b border-slate-100 bg-gradient-to-r from-blue-50/70 via-white to-slate-50 px-6 py-4 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-sm">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-sm">
               <Activity className="h-5 w-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-base font-bold text-[#172554] dark:text-white">
+                <h3 className="text-base font-bold text-[#0F172A] dark:text-white">
                   Response Diagnosis & Telemetry
                 </h3>
                 <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
@@ -152,7 +152,7 @@ export const DiagnosisModal: React.FC<DiagnosisModalProps> = ({
                 )}
               </button>
             </div>
-            <pre className="rounded-2xl bg-slate-950 p-4 font-mono text-xs text-indigo-300 overflow-x-auto leading-relaxed border border-slate-800">
+            <pre className="rounded-2xl bg-slate-950 p-4 font-mono text-xs text-blue-300 overflow-x-auto leading-relaxed border border-slate-800">
               <code>{JSON.stringify(diagnosis, null, 2)}</code>
             </pre>
           </div>
@@ -160,8 +160,8 @@ export const DiagnosisModal: React.FC<DiagnosisModalProps> = ({
           <div className="p-6 space-y-5 max-h-[75vh] overflow-y-auto">
             {/* Quick Metrics KPI Bar */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="rounded-2xl border border-indigo-100 bg-indigo-50/50 p-3">
-                <span className="text-[10px] font-bold text-indigo-700 uppercase tracking-wide flex items-center gap-1">
+              <div className="rounded-2xl border border-blue-100 bg-blue-50/50 p-3">
+                <span className="text-[10px] font-bold text-blue-700 uppercase tracking-wide flex items-center gap-1">
                   <Cpu className="h-3 w-3" /> Model
                 </span>
                 <p className="text-xs font-bold text-slate-900 mt-1 truncate" title={diagnosis.modelName}>
@@ -208,7 +208,7 @@ export const DiagnosisModal: React.FC<DiagnosisModalProps> = ({
             {/* 1. Origin & Infrastructure */}
             <div className="rounded-2xl border border-slate-200 p-4 space-y-2">
               <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
-                <Server className="h-4 w-4 text-indigo-600" />
+                <Server className="h-4 w-4 text-blue-600" />
                 <span>1. Where Did We Get This Response From? (Response Origin)</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs pt-1">
@@ -229,7 +229,7 @@ export const DiagnosisModal: React.FC<DiagnosisModalProps> = ({
             {/* 2. Model & Architecture */}
             <div className="rounded-2xl border border-slate-200 p-4 space-y-2">
               <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
-                <Cpu className="h-4 w-4 text-indigo-600" />
+                <Cpu className="h-4 w-4 text-blue-600" />
                 <span>2. Which Model Was Used For This Response?</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs pt-1">
@@ -251,16 +251,16 @@ export const DiagnosisModal: React.FC<DiagnosisModalProps> = ({
             {/* 3. Agent Helper & Middleware */}
             <div className="rounded-2xl border border-slate-200 p-4 space-y-2">
               <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
-                <Bot className="h-4 w-4 text-indigo-600" />
+                <Bot className="h-4 w-4 text-blue-600" />
                 <span>3. Which Agent Helped To Process This?</span>
               </div>
-              <div className="bg-indigo-50/60 border border-indigo-100 rounded-xl p-3 text-xs space-y-1.5">
+              <div className="bg-blue-50/60 border border-blue-100 rounded-xl p-3 text-xs space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-indigo-950 flex items-center gap-1.5">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-indigo-600" />
+                  <span className="font-bold text-blue-950 flex items-center gap-1.5">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-blue-600" />
                     {diagnosis.agentHelper}
                   </span>
-                  <span className="text-[10px] bg-white border border-indigo-200 text-indigo-700 px-2 py-0.5 rounded-full font-semibold">
+                  <span className="text-[10px] bg-white border border-blue-200 text-blue-700 px-2 py-0.5 rounded-full font-semibold">
                     Active Agent
                   </span>
                 </div>
@@ -294,7 +294,7 @@ export const DiagnosisModal: React.FC<DiagnosisModalProps> = ({
                           href={source.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex items-center gap-1 text-[10px] text-indigo-600 hover:text-indigo-800 shrink-0 ml-2"
+                          className="flex items-center gap-1 text-[10px] text-blue-600 hover:text-blue-800 shrink-0 ml-2"
                         >
                           <span>{source.domain || 'Visit'}</span>
                           <ExternalLink className="h-2.5 w-2.5" />
@@ -327,13 +327,13 @@ export const DiagnosisModal: React.FC<DiagnosisModalProps> = ({
                 </div>
                 <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-200/70">
                   <span className="text-[10px] font-semibold text-slate-400 block uppercase">Completion (Output)</span>
-                  <span className="font-mono font-bold text-indigo-600 text-sm">{diagnosis.tokensCompletion}</span>
+                  <span className="font-mono font-bold text-blue-600 text-sm">{diagnosis.tokensCompletion}</span>
                   <span className="text-[10px] text-slate-400 block">tokens</span>
                 </div>
-                <div className="bg-indigo-50/70 rounded-xl p-2.5 border border-indigo-200/80">
-                  <span className="text-[10px] font-semibold text-indigo-700 block uppercase">Total Throughput</span>
+                <div className="bg-blue-50/70 rounded-xl p-2.5 border border-blue-200/80">
+                  <span className="text-[10px] font-semibold text-blue-700 block uppercase">Total Throughput</span>
                   <span className="font-mono font-bold text-slate-900 text-sm">{diagnosis.tokensTotal}</span>
-                  <span className="text-[10px] text-indigo-700 block">tokens</span>
+                  <span className="text-[10px] text-blue-700 block">tokens</span>
                 </div>
               </div>
             </div>
@@ -439,7 +439,7 @@ export const DiagnosisModal: React.FC<DiagnosisModalProps> = ({
 
           <button
             onClick={onClose}
-            className="rounded-xl bg-slate-800 hover:bg-slate-900 px-4 py-2 text-xs font-semibold text-white shadow-xs transition-all dark:bg-indigo-600 dark:hover:bg-indigo-500"
+            className="rounded-xl bg-slate-800 hover:bg-slate-900 px-4 py-2 text-xs font-semibold text-white shadow-xs transition-all dark:bg-blue-600 dark:hover:bg-blue-500"
           >
             Close Diagnosis
           </button>

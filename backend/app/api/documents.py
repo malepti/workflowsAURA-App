@@ -1,10 +1,11 @@
 import importlib
 import io
-import re
 import math
+import pathlib
+import re
 import time
 from typing import List, Optional, Dict, Any
-from fastapi import APIRouter, UploadFile, File, HTTPException, Header
+from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Header
 from pydantic import BaseModel
 
 from app.core.config import settings
@@ -25,9 +26,20 @@ from app.services.vector_rag import (
     list_vectordb_documents,
     load_persisted_faiss_chunks,
     redact_sensitive_text,
+    rerank_chunks,
     upsert_chunks_to_faiss,
     upsert_chunks_to_vectordb,
     validate_rag_answer,
+)
+from app.services.knowledge_graph import (
+    delete_document_kb,
+    get_document_kb_meta,
+    get_graph_boost_chunks,
+    index_document_knowledge_graph,
+    is_kb_plugin_enabled,
+    list_document_kb_records,
+    match_document_qa_memory,
+    retrieve_from_document_graph,
 )
 
 router = APIRouter()
@@ -40,6 +52,7 @@ class QueryRequest(BaseModel):
     modelId: Optional[str] = "gemini-2.5-flash"
     hitlChoice: Optional[str] = None
     hitlCustomText: Optional[str] = None
+    forceFresh: bool = False
 
 class ValidateRequest(BaseModel):
     documentName: str
@@ -65,6 +78,7 @@ async def _doc_user_id(authorization: Optional[str]) -> str:
                     return str(uid)
             except Exception:
                 pass
+            raise HTTPException(status_code=401, detail="Invalid or expired session token.")
     return "guest_user_default"
 
 
@@ -76,6 +90,7 @@ async def get_documents_rag_status(authorization: Optional[str] = Header(None)):
     cloud_active = is_external_vectordb_active(vdb_cfg)
     prov = ((vdb_cfg or {}).get("provider") or "faiss").lower() if cloud_active else "faiss"
     default_col = "rag_document_chunks" if prov == "pgvector" else "aura_documents"
+    kb_enabled = await is_kb_plugin_enabled(uid)
     return {
         "vectorDbConnected": cloud_active,
         "vectorDbProvider": prov,
@@ -83,6 +98,7 @@ async def get_documents_rag_status(authorization: Optional[str] = Header(None)):
         "faissEnabled": not cloud_active,
         "wikiSyncConnected": bool(notion_cfg and notion_cfg.get("apiKey")),
         "wikiProvider": (notion_cfg or {}).get("provider") or "notion",
+        "knowledgeBaseEnabled": kb_enabled,
     }
 
 
@@ -129,7 +145,30 @@ async def list_indexed_documents(authorization: Optional[str] = Header(None)):
         docs = await list_vectordb_documents(vdb_cfg, user_id=uid)
     else:
         docs = list_faiss_documents(user_id=uid)
-    return {"success": True, "documents": docs}
+
+    kb_docs = list_document_kb_records(uid)
+    kb_by_name = {d["name"]: d for d in kb_docs}
+    seen = set()
+    merged = []
+    for d in docs:
+        name = d.get("name", "")
+        seen.add(name)
+        kb_info = kb_by_name.get(name)
+        if kb_info:
+            merged.append({
+                **d,
+                "storageMode": kb_info.get("storageMode", "both"),
+                "qaCount": kb_info.get("qaCount", 0),
+                "entityCount": kb_info.get("entityCount", 0),
+            })
+        else:
+            merged.append({**d, "storageMode": d.get("storageMode", "vector")})
+
+    for kb_d in kb_docs:
+        if kb_d["name"] not in seen:
+            merged.append(kb_d)
+
+    return {"success": True, "documents": merged}
 
 def extract_chunks(text: str, chunk_size: int = 1100, overlap: int = 150) -> List[Dict[str, Any]]:
     """Chunks text into coherent segments with metadata and exact page mapping."""
@@ -316,13 +355,15 @@ def rank_relevant_chunks(query: str, chunks: List[Dict[str, Any]], top_k: int = 
 @router.post("/upload")
 async def upload_document(
     file: UploadFile = File(...),
+    storageMode: str = Form("both"),
     authorization: Optional[str] = Header(None),
 ):
     """
     Parses and indexes an uploaded document (PDF, DOCX, CSV, TXT, Markdown, JSON, Code).
     Extracts text, calculates pages/metrics, builds semantic chunks, and generates suggested questions.
     """
-    filename = file.filename or "uploaded_document.txt"
+    raw_name = (file.filename or "uploaded_document.txt").replace("\\", "/")
+    filename = pathlib.Path(raw_name).name.strip() or "uploaded_document.txt"
     file_bytes = await file.read()
     file_size_bytes = len(file_bytes)
 
@@ -425,6 +466,12 @@ async def upload_document(
     doc_id = f"doc_{int(time.time())}_{abs(hash(filename)) % 10000}"
 
     uid = await _doc_user_id(authorization)
+    kb_enabled = await is_kb_plugin_enabled(uid)
+    raw_mode = (storageMode or "both").strip().lower()
+    if raw_mode not in ("vector", "knowledge_base", "both"):
+        raw_mode = "both"
+    effective_mode = raw_mode if kb_enabled else "vector"
+
     vdb_cfg = await get_active_plugin_config(uid, "plug_vectordb")
     doc_meta = {
         "id": doc_id,
@@ -434,23 +481,51 @@ async def upload_document(
         "words": word_count,
         "chunksCount": len(chunks),
         "hasChartData": has_chart_data,
+        "storageMode": effective_mode,
         "summary": summary_preview,
         "previewSnippet": extracted_text[:800],
         "timestamp": int(time.time()),
     }
-    vector_store_label, embed_model = await _persist_chunks_to_active_store(
-        uid=uid,
-        vdb_cfg=vdb_cfg,
-        doc_name=filename,
-        chunks=chunks,
-        extra_meta=doc_meta,
+
+    vector_store_label = "Knowledge Base Graph"
+    embed_model = "Graph Entity Index"
+    if effective_mode in ("vector", "both"):
+        vector_store_label, embed_model = await _persist_chunks_to_active_store(
+            uid=uid,
+            vdb_cfg=vdb_cfg,
+            doc_name=filename,
+            chunks=chunks,
+            extra_meta=doc_meta,
+        )
+
+    kb_stats: Dict[str, Any] = {}
+    if effective_mode in ("knowledge_base", "both"):
+        kb_rec = index_document_knowledge_graph(
+            user_id=uid,
+            doc_name=filename,
+            chunks=chunks,
+            storage_mode=effective_mode,
+            summary=summary_preview,
+            pages=pages_count,
+            size=size_str,
+        )
+        kb_stats = {
+            "entityCount": sum(1 for n in (kb_rec.get("nodes") or []) if n.get("type") == "entity"),
+            "qaCount": len(kb_rec.get("qaMemory") or []),
+        }
+
+    status_label = (
+        "Graph KB Only"
+        if effective_mode == "knowledge_base"
+        else (f"Hybrid ({vector_store_label} + KB)" if effective_mode == "both" else f"Indexed ({vector_store_label})")
     )
 
     return {
         "success": True,
         "document": {
             **doc_meta,
-            "status": f"Indexed ({vector_store_label})",
+            **kb_stats,
+            "status": status_label,
             "vectorStore": vector_store_label,
             "embeddingModel": embed_model,
         },
@@ -651,31 +726,9 @@ async def query_document(
     clean_query = guard_res.sanitized_text
 
     uid = await _doc_user_id(authorization)
-    vdb_cfg = await get_active_plugin_config(uid, "plug_vectordb")
-    cloud_active = is_external_vectordb_active(vdb_cfg)
-
-    chunks = req.chunks or []
-    if not chunks:
-        if cloud_active and vdb_cfg is not None:
-            chunks = await fetch_vectordb_document_chunks(vdb_cfg, filename, user_id=uid)
-        if not chunks:
-            chunks = load_persisted_faiss_chunks(filename, user_id=uid)
-
-    if not chunks and req.documentContent:
-        chunks = extract_chunks(req.documentContent)
-        if chunks:
-            await _persist_chunks_to_active_store(
-                uid=uid,
-                vdb_cfg=vdb_cfg,
-                doc_name=filename,
-                chunks=chunks,
-            )
-
-    if not chunks:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Document '{filename}' has no indexed vectors for this account. Please upload it first."
-        )
+    kb_enabled = await is_kb_plugin_enabled(uid)
+    kb_meta = get_document_kb_meta(uid, filename)
+    doc_storage_mode = (kb_meta or {}).get("storageMode") or "vector"
 
     # Parse HITL choice overrides (if user responded to clarification / sensitivity prompt)
     hitl_choice = (req.hitlChoice or "").strip()
@@ -692,15 +745,137 @@ async def query_document(
     elif hitl_choice == "summarize_overview":
         effective_query = f"summarize entire document {clean_query}"
 
-    retrieval = await hybrid_retrieve_chunks(
-        query=effective_query,
-        doc_name=filename,
-        chunks=chunks,
-        vdb_cfg=vdb_cfg,
-        top_k=6,
-        focus_page=focus_page,
-        user_id=uid,
-    )
+    sensitivity_mode = hitl_choice if hitl_choice in ("redacted_summary", "high_level_only", "full_verified") else ""
+
+    # Step 0: Check isolated per-document Knowledge Base for exact / near-identical saved Q&A (0 tokens)
+    if (
+        kb_enabled
+        and kb_meta is not None
+        and doc_storage_mode in ("knowledge_base", "both")
+        and not req.forceFresh
+        and focus_page is None
+    ):
+        kb_hit = await match_document_qa_memory(
+            user_id=uid,
+            doc_name=filename,
+            query=effective_query,
+            sensitivity_mode=sensitivity_mode,
+            hitl_choice=hitl_choice,
+        )
+        if kb_hit:
+            saved_item = kb_hit["matched"]
+            saved_val = saved_item.get("validation") or {}
+            kb_answer = str(saved_item.get("answer", ""))
+            if sensitivity_mode in ("redacted_summary", "high_level_only"):
+                kb_answer = redact_sensitive_text(kb_answer)
+            kb_answer, _ = guardrail_engine.sanitize_output(kb_answer, profile="chat")
+            latency_ms = max(1, int((time.time() - start_time) * 1000))
+            return {
+                "success": True,
+                "needsClarification": False,
+                "documentName": filename,
+                "query": req.query,
+                "answer": kb_answer,
+                "validation": {
+                    "isGrounded": bool(saved_val.get("isGrounded", True)),
+                    "groundingScore": int(saved_val.get("groundingScore", 95)),
+                    "numericGroundingPercent": int(saved_val.get("numericGroundingPercent", 100)),
+                    "status": saved_val.get("status", "Verified in Document Knowledge Base"),
+                    "vectorStoreUsed": "Document Knowledge Base (0 Tokens)",
+                    "embeddingModel": "KB Exact/Semantic Memory",
+                    "rerankerUsed": f"Document KB ({kb_hit['matchType']})",
+                    "queryIntent": saved_item.get("queryIntent", "factual"),
+                    "candidatesScanned": int(kb_meta.get("qaCount") or 1),
+                    "correctiveRetryApplied": False,
+                    "topSimilarity": float(kb_hit["similarity"]),
+                    "hitlApplied": hitl_choice or None,
+                    "sourceUrl": kb_meta.get("sourceUrl") or "",
+                    "verdict": (
+                        f"Served directly from isolated \"{filename}\" Knowledge Base "
+                        f"({int(round(kb_hit['similarity'] * 100))}% match • 0 LLM tokens)."
+                    ),
+                    "citations": saved_val.get("citations") or [],
+                    "sourceExcerpts": saved_val.get("sourceExcerpts") or [],
+                    "chunksAnalyzed": int(saved_val.get("chunksAnalyzed") or 1),
+                    "latencyMs": latency_ms,
+                    "servedFromKb": True,
+                    "kbMatchScore": kb_hit["similarity"],
+                    "kbMatchType": kb_hit["matchType"],
+                    "matchedQuestion": saved_item.get("question", ""),
+                    "storageMode": doc_storage_mode,
+                },
+            }
+
+    vdb_cfg = await get_active_plugin_config(uid, "plug_vectordb")
+    cloud_active = is_external_vectordb_active(vdb_cfg)
+
+    if kb_enabled and kb_meta is not None and doc_storage_mode == "knowledge_base":
+        retrieval = retrieve_from_document_graph(
+            user_id=uid,
+            doc_name=filename,
+            query=effective_query,
+            top_k=8,
+            focus_page=focus_page,
+        )
+        if not retrieval["chunks"] and not req.documentContent:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Document '{filename}' Knowledge Base has no indexed facts yet. Re-upload it first.",
+            )
+    else:
+        chunks = req.chunks or []
+        if not chunks:
+            if cloud_active and vdb_cfg is not None:
+                chunks = await fetch_vectordb_document_chunks(vdb_cfg, filename, user_id=uid)
+            if not chunks:
+                chunks = load_persisted_faiss_chunks(filename, user_id=uid)
+
+        if not chunks and req.documentContent:
+            chunks = extract_chunks(req.documentContent)
+            if chunks:
+                await _persist_chunks_to_active_store(
+                    uid=uid,
+                    vdb_cfg=vdb_cfg,
+                    doc_name=filename,
+                    chunks=chunks,
+                )
+
+        if not chunks:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Document '{filename}' has no indexed vectors for this account. Please upload it first."
+            )
+
+        retrieval = await hybrid_retrieve_chunks(
+            query=effective_query,
+            doc_name=filename,
+            chunks=chunks,
+            vdb_cfg=vdb_cfg,
+            top_k=6,
+            focus_page=focus_page,
+            user_id=uid,
+        )
+        if kb_enabled and kb_meta is not None and doc_storage_mode == "both":
+            boost_chunks = get_graph_boost_chunks(
+                user_id=uid,
+                doc_name=filename,
+                query=effective_query,
+                existing_chunks=retrieval["chunks"],
+                top_k=3,
+            )
+            if boost_chunks:
+                merged_pool = list(retrieval.get("allCandidates") or retrieval["chunks"]) + boost_chunks
+                reranked_boost, _ = await rerank_chunks(
+                    query=effective_query,
+                    candidates=merged_pool,
+                    top_k=max(6, len(retrieval["chunks"])),
+                    user_id=uid,
+                    enable_llm_rerank=False,
+                )
+                retrieval["chunks"] = reranked_boost
+                retrieval["allCandidates"] = merged_pool
+                retrieval["rerankerUsed"] = f"{retrieval.get('rerankerUsed', 'Cross-Attention')} + Graph Boost"
+
     relevant_chunks = retrieval["chunks"]
     all_candidates = retrieval.get("allCandidates") or relevant_chunks
     candidates_scanned = int(retrieval.get("candidatesScanned") or len(relevant_chunks))
@@ -852,6 +1027,8 @@ async def query_document(
             "sourceExcerpts": source_excerpts[:4],
             "chunksAnalyzed": len(relevant_chunks),
             "latencyMs": latency_ms,
+            "servedFromKb": False,
+            "storageMode": doc_storage_mode,
         },
     }
 
@@ -871,10 +1048,12 @@ async def delete_indexed_document(
     if is_external_vectordb_active(vdb_cfg) and vdb_cfg is not None:
         deleted_external = await delete_vectordb_document(vdb_cfg, document_name, user_id=uid)
     deleted_faiss = delete_faiss_document(document_name, user_id=uid)
+    deleted_kb = delete_document_kb(uid, document_name)
 
     return {
         "success": True,
         "documentName": document_name,
         "deletedFromVectorDb": deleted_external,
         "deletedFromFaiss": deleted_faiss,
+        "deletedFromKnowledgeBase": deleted_kb,
     }

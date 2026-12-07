@@ -55,8 +55,11 @@ async def _resolve_user_id(authorization: Optional[str]) -> str:
                 uid = await redis_client.get(f"session:{token}")
                 if uid:
                     return str(uid)
+            except HTTPException:
+                raise
             except Exception:
                 pass
+            raise HTTPException(status_code=401, detail="Invalid or expired session token.")
     return "guest_user_default"
 
 

@@ -777,13 +777,13 @@ export const CodeReviewAgentView: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto bg-[#F8FAFF] p-4 sm:p-6 lg:p-8 dark:bg-[#0B1120]">
+    <div className="flex-1 overflow-y-auto bg-[#F8FAFC] p-4 sm:p-6 lg:p-8 dark:bg-[#090E1A]">
       <div className="mx-auto max-w-7xl space-y-6">
         {/* Clean Header */}
         <div className="studio-card p-5 sm:p-6">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
-              <div className="flex items-center gap-2 text-xs font-semibold text-indigo-600 mb-1 dark:text-indigo-400">
+              <div className="flex items-center gap-2 text-xs font-semibold text-blue-600 mb-1 dark:text-blue-400">
                 <ShieldAlert className="h-4 w-4" />
                 <span>AI Code Review & Security Agent</span>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
@@ -791,7 +791,7 @@ export const CodeReviewAgentView: React.FC = () => {
                 </span>
               </div>
 
-              <h1 className="text-2xl font-bold tracking-tight text-[#172554] dark:text-white">
+              <h1 className="text-2xl font-bold tracking-tight text-[#0F172A] dark:text-white">
                 Code Review Agent
               </h1>
               <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-2xl leading-relaxed dark:text-slate-400">
@@ -839,12 +839,12 @@ export const CodeReviewAgentView: React.FC = () => {
 
             {/* Remote Git Repository & Private Repo Connector */}
             {sourceType === 'pr' && (
-              <div className="space-y-3.5 rounded-xl border border-indigo-100 bg-gradient-to-b from-indigo-50/40 to-slate-50/50 p-3.5">
+              <div className="space-y-3.5 rounded-xl border border-blue-100 bg-gradient-to-b from-blue-50/40 to-slate-50/50 p-3.5">
                 {/* Repository Provider Selector */}
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
                     <label className="text-[11px] font-semibold text-slate-700 flex items-center gap-1">
-                      <Layers className="h-3 w-3 text-indigo-600" />
+                      <Layers className="h-3 w-3 text-blue-600" />
                       <span>Git Platform / Provider</span>
                     </label>
                     <span className="text-[10px] text-slate-400">Auto-detected from URL</span>
@@ -864,7 +864,7 @@ export const CodeReviewAgentView: React.FC = () => {
                         onClick={() => setRepoProvider(p.id as any)}
                         className={`rounded-lg px-2 py-1 text-[11px] font-medium transition-all text-center ${
                           repoProvider === p.id
-                            ? 'bg-indigo-600 text-white shadow-2xs font-semibold'
+                            ? 'bg-blue-600 text-white shadow-2xs font-semibold'
                             : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
                         }`}
                       >
@@ -880,7 +880,7 @@ export const CodeReviewAgentView: React.FC = () => {
                     type="button"
                     onClick={() => setGitFetchMode('branch')}
                     className={`flex-1 py-1 rounded text-center transition-all flex items-center justify-center gap-1 ${
-                      gitFetchMode === 'branch' ? 'bg-white text-indigo-700 shadow-2xs font-semibold' : 'text-slate-600 hover:text-slate-900'
+                      gitFetchMode === 'branch' ? 'bg-white text-blue-700 shadow-2xs font-semibold' : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
                     <GitBranch className="h-3 w-3" />
@@ -890,7 +890,7 @@ export const CodeReviewAgentView: React.FC = () => {
                     type="button"
                     onClick={() => setGitFetchMode('pr')}
                     className={`flex-1 py-1 rounded text-center transition-all flex items-center justify-center gap-1 ${
-                      gitFetchMode === 'pr' ? 'bg-white text-indigo-700 shadow-2xs font-semibold' : 'text-slate-600 hover:text-slate-900'
+                      gitFetchMode === 'pr' ? 'bg-white text-blue-700 shadow-2xs font-semibold' : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
                     <GitPullRequest className="h-3 w-3" />
@@ -900,7 +900,7 @@ export const CodeReviewAgentView: React.FC = () => {
                     type="button"
                     onClick={() => setGitFetchMode('file')}
                     className={`flex-1 py-1 rounded text-center transition-all flex items-center justify-center gap-1 ${
-                      gitFetchMode === 'file' ? 'bg-white text-indigo-700 shadow-2xs font-semibold' : 'text-slate-600 hover:text-slate-900'
+                      gitFetchMode === 'file' ? 'bg-white text-blue-700 shadow-2xs font-semibold' : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
                     <FileCode className="h-3 w-3" />
@@ -915,14 +915,14 @@ export const CodeReviewAgentView: React.FC = () => {
                     <div>
                       <div className="flex items-center justify-between mb-1">
                         <label className="text-[11px] font-semibold text-slate-700 flex items-center gap-1">
-                          <Layers className="h-3 w-3 text-indigo-600" />
+                          <Layers className="h-3 w-3 text-blue-600" />
                           <span>Repository URL / Name (GitHub, GitLab, Bitbucket)</span>
                         </label>
                         <button
                           type="button"
                           onClick={handleFetchOrgRepos}
                           disabled={isLoadingOrgRepos}
-                          className="text-[10px] text-indigo-600 hover:underline flex items-center gap-0.5 font-medium"
+                          className="text-[10px] text-blue-600 hover:underline flex items-center gap-0.5 font-medium"
                         >
                           <Search className="h-2.5 w-2.5" />
                           <span>{isLoadingOrgRepos ? 'Searching...' : 'Explore Org Repos'}</span>
@@ -937,14 +937,14 @@ export const CodeReviewAgentView: React.FC = () => {
                             setRepoSearchUrl(e.target.value);
                             handleUrlChange(e.target.value);
                           }}
-                          className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-mono text-slate-800 focus:border-indigo-500 focus:outline-none"
+                          className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-mono text-slate-800 focus:border-blue-500 focus:outline-none"
                           placeholder="e.g. https://github.com/fastapi/fastapi or owner/repo"
                         />
                         <button
                           type="button"
                           onClick={() => handleFetchBranches()}
                           disabled={isLoadingBranches}
-                          className="rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 shadow-2xs transition-colors shrink-0"
+                          className="rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 shadow-2xs transition-colors shrink-0"
                         >
                           {isLoadingBranches ? (
                             <>
@@ -970,7 +970,7 @@ export const CodeReviewAgentView: React.FC = () => {
                             setRepoProvider('github');
                             handleFetchBranches('https://github.com/fastapi/fastapi');
                           }}
-                          className="text-[10px] text-indigo-600 hover:underline bg-white px-1.5 py-0.5 rounded border border-slate-200"
+                          className="text-[10px] text-blue-600 hover:underline bg-white px-1.5 py-0.5 rounded border border-slate-200"
                         >
                           FastAPI (GitHub)
                         </button>
@@ -981,7 +981,7 @@ export const CodeReviewAgentView: React.FC = () => {
                             setRepoProvider('gitlab');
                             handleFetchBranches('https://gitlab.com/gitlab-org/gitlab');
                           }}
-                          className="text-[10px] text-indigo-600 hover:underline bg-white px-1.5 py-0.5 rounded border border-slate-200"
+                          className="text-[10px] text-blue-600 hover:underline bg-white px-1.5 py-0.5 rounded border border-slate-200"
                         >
                           GitLab Org
                         </button>
@@ -990,7 +990,7 @@ export const CodeReviewAgentView: React.FC = () => {
 
                     {/* Org Repos list modal/drawer if fetched */}
                     {showOrgRepos && orgReposList.length > 0 && (
-                      <div className="rounded-xl border border-indigo-200 bg-white p-2.5 max-h-48 overflow-y-auto space-y-1 text-xs">
+                      <div className="rounded-xl border border-blue-200 bg-white p-2.5 max-h-48 overflow-y-auto space-y-1 text-xs">
                         <div className="flex items-center justify-between font-semibold text-slate-700 pb-1 border-b border-slate-100">
                           <span>Repositories Found ({orgReposList.length}):</span>
                           <button
@@ -1009,9 +1009,9 @@ export const CodeReviewAgentView: React.FC = () => {
                               handleFetchBranches(r.fullName);
                               setShowOrgRepos(false);
                             }}
-                            className="p-1.5 rounded-lg hover:bg-indigo-50/70 cursor-pointer flex items-center justify-between text-slate-700 transition-colors"
+                            className="p-1.5 rounded-lg hover:bg-blue-50/70 cursor-pointer flex items-center justify-between text-slate-700 transition-colors"
                           >
-                            <span className="font-mono text-[11px] font-medium text-indigo-700">
+                            <span className="font-mono text-[11px] font-medium text-blue-700">
                               {r.fullName}
                             </span>
                             <span className="text-[10px] text-slate-400">
@@ -1024,13 +1024,13 @@ export const CodeReviewAgentView: React.FC = () => {
 
                     {/* Branches Selector Section */}
                     {branchList.length > 0 ? (
-                      <div className="rounded-xl border border-indigo-100 bg-white p-3 space-y-2.5">
+                      <div className="rounded-xl border border-blue-100 bg-white p-3 space-y-2.5">
                         <div className="flex items-center justify-between">
                           <span className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
-                            <GitBranch className="h-3.5 w-3.5 text-indigo-600" />
+                            <GitBranch className="h-3.5 w-3.5 text-blue-600" />
                             <span>Available Branches ({branchList.length})</span>
                           </span>
-                          <span className="text-[11px] font-mono text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">
+                          <span className="text-[11px] font-mono text-blue-600 bg-blue-50 px-2 py-0.5 rounded">
                             Base: {baseBranch}
                           </span>
                         </div>
@@ -1060,7 +1060,7 @@ export const CodeReviewAgentView: React.FC = () => {
                               setSelectedBranch(e.target.value);
                               setGitBranch(e.target.value);
                             }}
-                            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-mono font-medium text-slate-800 focus:border-indigo-500 focus:outline-none"
+                            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-mono font-medium text-slate-800 focus:border-blue-500 focus:outline-none"
                           >
                             {branchList
                               .filter(b => !branchSearch || b.name.toLowerCase().includes(branchSearch.toLowerCase()))
@@ -1097,7 +1097,7 @@ export const CodeReviewAgentView: React.FC = () => {
                             type="button"
                             onClick={() => handleReviewSelectedBranch()}
                             disabled={isFetchingRepo}
-                            className="flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white py-2 text-xs font-semibold shadow-2xs transition-colors"
+                            className="flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white py-2 text-xs font-semibold shadow-2xs transition-colors"
                           >
                             {isFetchingRepo ? (
                               <RefreshCw className="h-3.5 w-3.5 animate-spin" />
@@ -1111,7 +1111,7 @@ export const CodeReviewAgentView: React.FC = () => {
                             type="button"
                             onClick={() => handleFetchBranchFiles()}
                             disabled={isLoadingFiles}
-                            className="flex items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/60 hover:bg-indigo-100/70 text-indigo-700 py-2 text-xs font-semibold transition-colors"
+                            className="flex items-center justify-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50/60 hover:bg-blue-100/70 text-blue-700 py-2 text-xs font-semibold transition-colors"
                           >
                             {isLoadingFiles ? (
                               <RefreshCw className="h-3.5 w-3.5 animate-spin" />
@@ -1123,7 +1123,7 @@ export const CodeReviewAgentView: React.FC = () => {
                         </div>
 
                         {/* Full Codebase & Folder Audit Section */}
-                        <div className="pt-2.5 border-t border-indigo-100/80 space-y-2">
+                        <div className="pt-2.5 border-t border-blue-100/80 space-y-2">
                           <div className="flex items-center justify-between">
                             <span className="text-[11px] font-semibold text-slate-700 flex items-center gap-1.5">
                               <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
@@ -1241,7 +1241,7 @@ export const CodeReviewAgentView: React.FC = () => {
 
                         {/* Branch Files Tree list if Browse Files clicked */}
                         {branchFiles.length > 0 && branchSubView === 'files' && (
-                          <div className="rounded-xl border border-indigo-100 bg-slate-50 p-2.5 max-h-48 overflow-y-auto space-y-1 text-xs">
+                          <div className="rounded-xl border border-blue-100 bg-slate-50 p-2.5 max-h-48 overflow-y-auto space-y-1 text-xs">
                             <div className="flex items-center justify-between font-semibold text-slate-700 pb-1 border-b border-slate-200/60">
                               <span>Files in '{selectedBranch}' ({branchFiles.length}):</span>
                               <button
@@ -1261,7 +1261,7 @@ export const CodeReviewAgentView: React.FC = () => {
                                 <span className="font-mono text-[11px] text-slate-800 truncate mr-2">
                                   {f}
                                 </span>
-                                <span className="text-[10px] font-semibold text-indigo-600 shrink-0">
+                                <span className="text-[10px] font-semibold text-blue-600 shrink-0">
                                   Review
                                 </span>
                               </div>
@@ -1270,9 +1270,9 @@ export const CodeReviewAgentView: React.FC = () => {
                         )}
                       </div>
                     ) : (
-                      <div className="rounded-xl border border-dashed border-indigo-200 bg-indigo-50/30 p-3 text-center">
+                      <div className="rounded-xl border border-dashed border-blue-200 bg-blue-50/30 p-3 text-center">
                         <p className="text-xs text-slate-600">
-                          Click <strong className="text-indigo-700">"Load Branches"</strong> above to see all branches in this repository.
+                          Click <strong className="text-blue-700">"Load Branches"</strong> above to see all branches in this repository.
                         </p>
                       </div>
                     )}
@@ -1289,7 +1289,7 @@ export const CodeReviewAgentView: React.FC = () => {
                       type="text"
                       value={prUrl}
                       onChange={(e) => handleUrlChange(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-mono text-slate-800 focus:border-indigo-500 focus:outline-none"
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-mono text-slate-800 focus:border-blue-500 focus:outline-none"
                       placeholder={
                         repoProvider === 'gitlab'
                           ? 'https://gitlab.com/group/repo/-/merge_requests/12'
@@ -1305,21 +1305,21 @@ export const CodeReviewAgentView: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleUrlChange('https://github.com/fastapi/fastapi/pull/10000')}
-                        className="text-[10px] text-indigo-600 hover:underline bg-white px-1.5 py-0.5 rounded border border-slate-200"
+                        className="text-[10px] text-blue-600 hover:underline bg-white px-1.5 py-0.5 rounded border border-slate-200"
                       >
                         GitHub PR #10000
                       </button>
                       <button
                         type="button"
                         onClick={() => handleUrlChange('https://gitlab.com/gitlab-org/gitlab/-/merge_requests/145000')}
-                        className="text-[10px] text-indigo-600 hover:underline bg-white px-1.5 py-0.5 rounded border border-slate-200"
+                        className="text-[10px] text-blue-600 hover:underline bg-white px-1.5 py-0.5 rounded border border-slate-200"
                       >
                         GitLab MR
                       </button>
                       <button
                         type="button"
                         onClick={() => handleUrlChange('https://bitbucket.org/atlassian/local-repo/pull-requests/1')}
-                        className="text-[10px] text-indigo-600 hover:underline bg-white px-1.5 py-0.5 rounded border border-slate-200"
+                        className="text-[10px] text-blue-600 hover:underline bg-white px-1.5 py-0.5 rounded border border-slate-200"
                       >
                         Bitbucket PR
                       </button>
@@ -1329,7 +1329,7 @@ export const CodeReviewAgentView: React.FC = () => {
                       type="button"
                       onClick={handleFetchFromRepository}
                       disabled={isFetchingRepo}
-                      className="w-full mt-2.5 flex items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white py-2 text-xs font-semibold shadow-sm transition-all"
+                      className="w-full mt-2.5 flex items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white py-2 text-xs font-semibold shadow-sm transition-all"
                     >
                       {isFetchingRepo ? (
                         <>
@@ -1358,7 +1358,7 @@ export const CodeReviewAgentView: React.FC = () => {
                           type="text"
                           value={gitRepoName}
                           onChange={(e) => setGitRepoName(e.target.value)}
-                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-mono text-slate-800 focus:border-indigo-500 focus:outline-none"
+                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-mono text-slate-800 focus:border-blue-500 focus:outline-none"
                           placeholder="e.g. fastapi/fastapi or my-org/service"
                         />
                       </div>
@@ -1370,7 +1370,7 @@ export const CodeReviewAgentView: React.FC = () => {
                           type="text"
                           value={gitFilePath}
                           onChange={(e) => setGitFilePath(e.target.value)}
-                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-mono text-slate-800 focus:border-indigo-500 focus:outline-none"
+                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-mono text-slate-800 focus:border-blue-500 focus:outline-none"
                           placeholder="e.g. backend/app/auth.py"
                         />
                       </div>
@@ -1382,7 +1382,7 @@ export const CodeReviewAgentView: React.FC = () => {
                           type="text"
                           value={gitBranch}
                           onChange={(e) => setGitBranch(e.target.value)}
-                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-mono text-slate-800 focus:border-indigo-500 focus:outline-none"
+                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-mono text-slate-800 focus:border-blue-500 focus:outline-none"
                           placeholder="main"
                         />
                       </div>
@@ -1392,7 +1392,7 @@ export const CodeReviewAgentView: React.FC = () => {
                       type="button"
                       onClick={handleFetchFromRepository}
                       disabled={isFetchingRepo}
-                      className="w-full flex items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white py-2 text-xs font-semibold shadow-sm transition-all"
+                      className="w-full flex items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white py-2 text-xs font-semibold shadow-sm transition-all"
                     >
                       {isFetchingRepo ? (
                         <>
@@ -1426,7 +1426,7 @@ export const CodeReviewAgentView: React.FC = () => {
                         </span>
                       )}
                     </div>
-                    <span className="text-[11px] text-indigo-600 font-medium">
+                    <span className="text-[11px] text-blue-600 font-medium">
                       {isPrivateRepo ? 'Hide' : 'Configure Token'}
                     </span>
                   </div>
@@ -1463,7 +1463,7 @@ export const CodeReviewAgentView: React.FC = () => {
                               repoProvider === 'bitbucket' ? 'App Password' :
                               'Personal Access Token'
                             }
-                            className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-1.5 pr-8 text-xs font-mono text-slate-800 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                            className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-1.5 pr-8 text-xs font-mono text-slate-800 focus:bg-white focus:border-blue-500 focus:outline-none"
                           />
                           <button
                             type="button"
@@ -1486,7 +1486,7 @@ export const CodeReviewAgentView: React.FC = () => {
                             value={gitUsername}
                             onChange={(e) => setGitUsername(e.target.value)}
                             placeholder="e.g. bitbucket_username"
-                            className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-xs font-mono text-slate-800 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                            className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-xs font-mono text-slate-800 focus:bg-white focus:border-blue-500 focus:outline-none"
                           />
                         </div>
                       )}
@@ -1497,7 +1497,7 @@ export const CodeReviewAgentView: React.FC = () => {
                             type="checkbox"
                             checked={rememberToken}
                             onChange={(e) => setRememberToken(e.target.checked)}
-                            className="rounded border-slate-300 text-indigo-600"
+                            className="rounded border-slate-300 text-blue-600"
                           />
                           <span>Save credentials in local browser storage</span>
                         </label>
@@ -1511,7 +1511,7 @@ export const CodeReviewAgentView: React.FC = () => {
                   type="button"
                   onClick={handleFetchFromRepository}
                   disabled={isFetchingRepo}
-                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white py-2 text-xs font-semibold shadow-sm transition-all"
+                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white py-2 text-xs font-semibold shadow-sm transition-all"
                 >
                   {isFetchingRepo ? (
                     <>
@@ -1575,13 +1575,13 @@ export const CodeReviewAgentView: React.FC = () => {
                   type="text"
                   value={filename}
                   onChange={(e) => setFilename(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-xs font-mono text-slate-800 focus:bg-white focus:border-indigo-400 focus:outline-none transition-colors"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-xs font-mono text-slate-800 focus:bg-white focus:border-blue-400 focus:outline-none transition-colors"
                   placeholder="e.g. backend/app/auth.py"
                 />
               </div>
 
               {sourceType === 'file' && (
-                <label className="self-end cursor-pointer flex items-center gap-1.5 rounded-xl border border-dashed border-indigo-300 bg-indigo-50/60 hover:bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 transition-colors">
+                <label className="self-end cursor-pointer flex items-center gap-1.5 rounded-xl border border-dashed border-blue-300 bg-blue-50/60 hover:bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 transition-colors">
                   <Upload className="h-3.5 w-3.5" />
                   <span>Browse File</span>
                   <input type="file" onChange={handleFileUpload} className="hidden" />
@@ -1603,7 +1603,7 @@ export const CodeReviewAgentView: React.FC = () => {
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
                 rows={10}
-                className="w-full rounded-xl border border-slate-200 bg-slate-950 text-indigo-100/90 font-mono text-xs p-3.5 leading-relaxed resize-none focus:border-indigo-500 focus:outline-none selection:bg-indigo-600/40"
+                className="w-full rounded-xl border border-slate-200 bg-slate-950 text-blue-100/90 font-mono text-xs p-3.5 leading-relaxed resize-none focus:border-blue-500 focus:outline-none selection:bg-blue-600/40"
                 placeholder={
                   sourceType === 'diff'
                     ? "Paste git diff (e.g. diff --git a/... b/... or + / - lines)..."
@@ -1617,7 +1617,7 @@ export const CodeReviewAgentView: React.FC = () => {
             <div>
               <div className="flex items-center justify-between mb-1">
                 <label className="text-[11px] font-semibold text-slate-700 flex items-center gap-1.5 dark:text-slate-300">
-                  <Sparkles className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
+                  <Sparkles className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
                   <span>Agent Review Instructions & Focus</span>
                 </label>
               </div>
@@ -1641,7 +1641,7 @@ export const CodeReviewAgentView: React.FC = () => {
                     key={focus}
                     type="button"
                     onClick={() => setUserPrompt(prev => prev ? `${prev}, ${focus}` : focus)}
-                    className="rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-600 px-2 py-0.5 text-[10px] font-medium transition-colors dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-indigo-500/20 dark:hover:text-indigo-300"
+                    className="rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-600 px-2 py-0.5 text-[10px] font-medium transition-colors dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-blue-500/20 dark:hover:text-blue-300"
                   >
                     + {focus}
                   </button>
@@ -1674,11 +1674,11 @@ export const CodeReviewAgentView: React.FC = () => {
         <div className="lg:col-span-7 space-y-4">
           {!report && !isAnalyzing && (
             <div className="studio-card border-dashed p-12 text-center space-y-4">
-              <div className="mx-auto w-14 h-14 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 dark:bg-indigo-500/15 dark:border-indigo-500/30 dark:text-indigo-400">
+              <div className="mx-auto w-14 h-14 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 dark:bg-blue-500/15 dark:border-blue-500/30 dark:text-blue-400">
                 <ShieldAlert className="h-7 w-7" />
               </div>
               <div className="max-w-md mx-auto">
-                <h3 className="text-base font-bold text-[#172554] dark:text-white">
+                <h3 className="text-base font-bold text-[#0F172A] dark:text-white">
                   Code Review Agent Ready
                 </h3>
                 <p className="text-xs text-slate-500 mt-1.5 leading-relaxed dark:text-slate-400">
@@ -1695,11 +1695,11 @@ export const CodeReviewAgentView: React.FC = () => {
               className="studio-card p-6 sm:p-8 space-y-5"
             >
               <div className="flex items-center gap-3.5">
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400">
                   <RefreshCw className="h-5 w-5 animate-spin" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-[#172554] dark:text-white">
+                  <h3 className="text-sm font-bold text-[#0F172A] dark:text-white">
                     Scanning for vulnerabilities, logic flaws & leaks...
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5 dark:text-slate-400">
@@ -1745,7 +1745,7 @@ export const CodeReviewAgentView: React.FC = () => {
                           {report.metrics.criticalCount > 0 ? 'CRITICAL RISK' : report.metrics.highCount > 0 ? 'NEEDS CHANGES' : 'APPROVED'}
                         </span>
                       </div>
-                      <h3 className="text-sm font-bold text-[#172554] mt-1 dark:text-white">
+                      <h3 className="text-sm font-bold text-[#0F172A] mt-1 dark:text-white">
                         {report.verdict}
                       </h3>
                       <p className="text-xs text-slate-500 mt-0.5 dark:text-slate-400">
@@ -1770,7 +1770,7 @@ export const CodeReviewAgentView: React.FC = () => {
                 {/* Metrics Badges */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1 text-center">
                   <div className="studio-surface p-2.5">
-                    <span className="block text-lg font-bold text-[#172554] tabular-nums dark:text-white">
+                    <span className="block text-lg font-bold text-[#0F172A] tabular-nums dark:text-white">
                       {report.metrics.linesReviewed}
                     </span>
                     <span className="text-[11px] text-slate-500 dark:text-slate-400">Lines Scanned</span>
@@ -1787,11 +1787,11 @@ export const CodeReviewAgentView: React.FC = () => {
                     </span>
                     <span className="text-[11px] text-amber-600 dark:text-amber-400">High Risk</span>
                   </div>
-                  <div className="rounded-xl bg-indigo-50/70 border border-indigo-100 p-2.5 dark:bg-indigo-500/10 dark:border-indigo-500/20">
-                    <span className="block text-lg font-bold text-indigo-700 tabular-nums dark:text-indigo-300">
+                  <div className="rounded-xl bg-blue-50/70 border border-blue-100 p-2.5 dark:bg-blue-500/10 dark:border-blue-500/20">
+                    <span className="block text-lg font-bold text-blue-700 tabular-nums dark:text-blue-300">
                       {report.metrics.latencyMs}ms
                     </span>
-                    <span className="text-[11px] text-indigo-600 dark:text-indigo-400">Audit Latency</span>
+                    <span className="text-[11px] text-blue-600 dark:text-blue-400">Audit Latency</span>
                   </div>
                 </div>
               </div>
@@ -1804,7 +1804,7 @@ export const CodeReviewAgentView: React.FC = () => {
                     onClick={() => setSeverityFilter('all')}
                     className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors ${
                       severityFilter === 'all'
-                        ? 'bg-[#172554] text-white dark:bg-indigo-500'
+                        ? 'bg-[#0F172A] text-white dark:bg-blue-500'
                         : 'bg-white border border-[#E2E8F0] text-slate-600 hover:bg-slate-50 dark:bg-slate-900 dark:border-slate-800 dark:text-slate-300'
                     }`}
                   >
@@ -1854,7 +1854,7 @@ export const CodeReviewAgentView: React.FC = () => {
                     className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
                     title="Send summary to Slack / Teams Webhook plugin"
                   >
-                    <Send className="h-3 w-3 text-indigo-600 dark:text-indigo-400" />
+                    <Send className="h-3 w-3 text-blue-600 dark:text-blue-400" />
                     <span>Send Alert</span>
                   </button>
                   <span className="text-[11px] text-slate-400 tabular-nums dark:text-slate-500">
@@ -1902,7 +1902,7 @@ export const CodeReviewAgentView: React.FC = () => {
                         >
                           <button
                             onClick={() => handleAskInChat(issue)}
-                            className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/60 text-[11px] font-semibold transition-colors dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/30 dark:hover:bg-indigo-500/25"
+                            className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200/60 text-[11px] font-semibold transition-colors dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/30 dark:hover:bg-blue-500/25"
                             title="Open fix discussion in Chat"
                           >
                             <MessageSquare className="h-3 w-3" />
@@ -1943,7 +1943,7 @@ export const CodeReviewAgentView: React.FC = () => {
                           >
                             <div className="p-4 space-y-3 text-xs">
                               <div>
-                                <h4 className="font-bold text-[#172554] text-sm dark:text-white">
+                                <h4 className="font-bold text-[#0F172A] text-sm dark:text-white">
                                   {issue.title}
                                 </h4>
                                 <p className="text-slate-600 mt-1 leading-relaxed dark:text-slate-300">
@@ -1987,7 +1987,7 @@ export const CodeReviewAgentView: React.FC = () => {
                               )}
 
                               <div className="studio-surface p-3 text-slate-600 text-[11px] leading-relaxed dark:text-slate-300">
-                                <strong className="text-[#172554] dark:text-white">Why this matters: </strong>
+                                <strong className="text-[#0F172A] dark:text-white">Why this matters: </strong>
                                 {issue.explanation}
                               </div>
                             </div>

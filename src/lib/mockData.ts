@@ -825,6 +825,21 @@ export const INITIAL_PLUGINS: PluginItem[] = [
     usageCount: 195,
     whereUsed: 'Chat & Workflow Automations',
     providers: ['google_calendar']
+  },
+  {
+    id: 'plug_knowledge_graph',
+    name: 'Neural Knowledge Base (Graphify)',
+    category: 'Data',
+    description:
+      'Opt-in per-PDF and Chat Second Brain knowledge graphs: choose Vector, Graph KB, or Both on upload, reuse verified PDF Q&As at 0 tokens, and save Chat insights.',
+    isEnabled: false,
+    isBuiltIn: true,
+    iconName: 'Network',
+    permissions: ['Per-user isolated graphs', 'Save curated Q&A memory', 'Graph-guided RAG'],
+    status: 'connected',
+    author: 'AuraAI Official',
+    usageCount: 540,
+    whereUsed: 'Document Analysis & Chat Home'
   }
 ];
 
@@ -956,9 +971,9 @@ Would you like to explore setting up an Ollama local cluster or testing BYOK key
         content: `Here is a lightweight card component tailored to our design system:
 
 \`\`\`html
-<div class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm hover:shadow-md hover:border-indigo-300 transition-all duration-200">
+<div class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm hover:shadow-md hover:border-blue-300 transition-all duration-200">
   <div class="flex items-center gap-3">
-    <div class="w-10 h-10 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-600">
+    <div class="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600">
       ✦
     </div>
     <div>

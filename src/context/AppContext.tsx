@@ -38,6 +38,7 @@ export type AppView =
   | 'code-assistant'
   | 'code-review'
   | 'doc-analysis'
+  | 'knowledge-base'
   | 'charts'
   | 'plugins'
   | 'workflows'
@@ -275,7 +276,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [isAuthenticated, authToken]);
 
   const [isGenerating, setIsGenerating] = useState(false);
-  const [leftSidebarOpen, setLeftSidebarOpen] = useState(true);
+  const [leftSidebarOpen, setLeftSidebarOpen] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
   const [rightPanelOpen, setRightPanelOpen] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [abortController, setAbortController] = useState<AbortController | null>(null);
